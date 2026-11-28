@@ -719,7 +719,8 @@ class Run(st2.Run):
             ws = self.ws(tag)
             shown = [BASE_AGENT.read_text()]
             (ws / "base_agent.py").write_text(BASE_AGENT.read_text())
-            shown += self.lay_out(ws, g, meta, tasks, workflows, modules)
+            if not NO_TRANSFER:
+                shown += self.lay_out(ws, g, meta, tasks, workflows, modules)
             (ws / "this_game.txt").write_text(g["descriptions"][c]
                 + (("\n\nStructure (soft, the same dimensions as the nodes' and the similar games'):\n"
                     + json.dumps(g["structures"][c], indent=1)) if g.get("structures", {}).get(c) else "")
@@ -730,7 +731,16 @@ class Run(st2.Run):
             self.add_evidence(ws, c, tag.replace("_compose", "_probe"))
             (ws / "harness.py").write_text(BASE_AGENT.read_text())
             task = TASK_COMPOSE
-            if adapt_only:                  # single inheritance: one earlier game's harness, adapted to run here
+            if NO_TRANSFER:
+                note = COMPOSE_STRUCTURE_NOTE
+                for a_, b_ in (("so that nothing it needs from the shared\ncode is missed; for each, take it from the "
+                                "shared code above, adapt it as described above, or leave it out,",
+                                "so that nothing it needs is missed; for each,\ndecide whether this game needs it and "
+                                "how, or leave it out,"),):
+                    assert a_ in note
+                    note = note.replace(a_, b_)
+                (ws / "TASK.md").write_text(TASK_COMPOSE_NONE.format(tid=self.tid(c)) + (note if STRUCT_HINT else ""))
+            elif adapt_only:                # single inheritance: one earlier game's harness, adapted to run here
                 (ws / "TASK.md").write_text(task.format(tid=self.tid(c)))
             else:
                 if COMPOSE_FREE:
@@ -1186,6 +1196,23 @@ No game or benchmark names or answers anywhere. `check_harness.py` checks the st
 replays this game's recorded episodes to it (`python replay_test.py harness.py`): it must pass.
 """
 
+TASK_COMPOSE_NONE = """# Build a new game's first harness
+
+A frozen open model plays games through harnesses (`run_episode(env, chat)`; `base_agent.py` is the plain starting
+agent). Game `{tid}` is new: `this_game.txt` gives its description and required capabilities, and
+`evidence/{tid}/` has a few traces of the base agent on it.
+
+Write `harness.py` for game `{tid}` as this game actually needs it, using what you know about games of this kind.
+The evidence traces show what the game is like; do not hard-code anything about specific instances. Improving the
+harness on its scores is the next step. Write `harness.md`: how the harness works, its main functions and what each
+does, its parameters. Write `compose.json`: {{"used_nodes": [], "used_games": [], "notes": "<what the harness does
+and why>"}}.
+No game or benchmark names or answers anywhere. `check_harness.py` checks the static rules; `replay_test.py`
+replays this game's recorded episodes to it (`python replay_test.py harness.py`): it must pass.
+"""
+# the no-transfer control (user, 2026-11-28): TASK_COMPOSE with COMPOSE_AS_REFERENCE[1], minus everything about
+# earlier games (no similar_games/, no nodes/); the checklist of harness parts (--struct-hint) is kept
+
 COMPOSE_AS_REFERENCE = (
     "Write `harness.py` for game `{tid}` by putting together what fits from these, adapting only what this game needs\n"
     "to run: its formats, symbols, lengths, wording of its messages. Do not add new strategies or tune it to the\n"
@@ -1259,6 +1286,7 @@ EDIT_NOTE_TIE = EDIT_NOTE.replace(
 TIE_COST = False
 IMPORT = {}            # cell -> (Meta-Harness run folder, chosen candidate): the cold-start tasks
 COMPOSE_FREE = False
+NO_TRANSFER = False     # control: compose with nothing from earlier games (user, 2026-11-28)
 STRUCT_HINT = False
 STOP_AT_FULL = False
 STRUCT_RETRIEVE = False # retrieval by soft structure instead of description wording (user, 2026-11-28)

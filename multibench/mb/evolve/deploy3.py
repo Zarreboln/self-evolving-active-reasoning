@@ -386,9 +386,9 @@ class Deploy(S.Run):
             g.setdefault("capabilities", {})[c] = [{"capability": t, "vec": v} for t, v in zip(caps, vecs[1:])]
         # 3 compose
         if not self.vdir(c, "v0").exists():
-            tasks, workflows, modules = self.retrieve(g, c)
+            tasks, workflows, modules = ({}, {}, {}) if S.NO_TRANSFER else self.retrieve(g, c)
             code, used, doc = S.BASE_AGENT.read_text(), {}, S.BASE_AGENT_DOC
-            if tasks or workflows or modules:
+            if tasks or workflows or modules or S.NO_TRANSFER:
                 code, used, doc = self.compose(f"{tp}_compose", c, g, meta, tasks, workflows, modules)
             how = ("composed from earlier games' code: " + json.dumps(sorted(used))) if (tasks or workflows or modules) \
                 else "the base agent"
@@ -565,6 +565,9 @@ def main():
     ap.add_argument("--gate", action="store_true",
                     help="group 1 is split between the base agent and the composed v0 and judged: the composed "
                          "harness is used only if it plays better (adaptive transfer, user 2026-11-27)")
+    ap.add_argument("--no-transfer", action="store_true",
+                    help="control: compose each test task with nothing from earlier games (no similar games, no "
+                         "nodes); everything else as given")
     ap.add_argument("--struct-hint", action="store_true",
                     help="test-time edits get the same checklist of harness parts as the dev edits of a "
                          "--struct-hint run (what was visible in dev is visible at test time)")
@@ -572,6 +575,7 @@ def main():
     a.n = 20                                       # soft_tree3 helpers read it (noise estimates); unused here
     S.ABLATION = st2.ABLATION = a.ablation
     S.STRUCT_HINT, S.COMPOSE_FREE, S.TIE_COST, S.PROFILE = a.struct_hint, a.compose_free, a.tie_cost, a.profile
+    S.NO_TRANSFER = a.no_transfer
     global GATE, SINGLE, SIMPLE
     GATE, SINGLE, SIMPLE = a.gate, a.single, a.simple
     if not a.report:                    # hold (2026-11-28): tests wait until the retrieval to use is settled (user)

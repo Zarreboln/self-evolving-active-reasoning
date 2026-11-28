@@ -23,6 +23,24 @@ from mb.evolve import remote
 from mb.evolve.check import problems
 
 SANDBOX = Path(__file__).resolve().parents[4] / "sandbox"
+# The Docker VM has 8.3 GB; ten concurrent proposer containers were OOM-killed (rc 137, 2026-11-28), so at most
+# SLOTS proposer sessions run at once across all runs (file locks); the others wait.
+SLOTS = 2
+SLOT_DIR = O.RUNS / ".mhoff_slots"
+
+
+def take_slot():
+    import fcntl
+    SLOT_DIR.mkdir(exist_ok=True)
+    while True:
+        for k in range(SLOTS):
+            f = open(SLOT_DIR / f"slot{k}.lock", "w")
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return f
+            except BlockingIOError:
+                f.close()
+        time.sleep(30)
 N_TEST = {"twentyq:basic-people": 17, "twentyq:basic-places": 17, "twentyq:basic-things": 17}   # as official_test
 
 
@@ -166,10 +184,12 @@ class Run:
             else:
                 ws = self.workspace(it)
                 log = priv / "proposer.jsonl"
+                slot = take_slot()
                 t0 = time.time()
                 rc = run_proposer.run(ws, log, timeout=OFF.TIMEOUT, prompt=OFF.task_prompt(it, len(O.CELLS), self.a.n),
                                       system=OFF.system_prompt(len(O.CELLS), self.a.n), effort=OFF.EFFORT,
                                       env=OFF.ENV)
+                slot.close()
                 pend = ws / "logs" / "pending_eval.json"
                 cands = json.loads(pend.read_text()).get("candidates", []) if pend.exists() else []
                 existing = set(self.names().values())

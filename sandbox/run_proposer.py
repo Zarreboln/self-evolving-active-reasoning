@@ -162,7 +162,7 @@ def limit_reset(log: Path):
 
 
 def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=True, max_waits=24,
-        prompt=None, system=None, effort=None):
+        prompt=None, system=None, effort=None, env=None):
     """One session. If it hits an account's usage limit, the next account whose limit has not been hit is
     used at once; when all are limited, wait for the earliest reset. A limit never counts as a round."""
     import datetime as dt
@@ -182,7 +182,7 @@ def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=T
                 time.sleep(max(60, wait))
                 continue
             acct = free[0]
-        rc = _run_once(ws, log, model, timeout, network, acct, prompt, system, effort)
+        rc = _run_once(ws, log, model, timeout, network, acct, prompt, system, effort, env)
         t = limit_reset(log)
         if t is None:
             if acct:
@@ -195,7 +195,7 @@ def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=T
     return rc
 
 
-def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=None, system=None, effort=None):
+def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=None, system=None, effort=None, env=None):
     """prompt/system/effort default to our TASK.md protocol; the Meta-Harness baseline passes its official
     task prompt, its skill as an appended system prompt, and effort "max" (mb/baselines/metaharness)."""
     ws = ws.resolve()
@@ -220,7 +220,7 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=No
            "-v", f"{ws}:/work:rw", "-w", "/work",
            "-e", var, "-e", "HOME=/home/proposer", "-e", "DISABLE_AUTOUPDATER=1",
            "-e", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"]
-    for k, v in extra.items():
+    for k, v in {**extra, **(env or {})}.items():
         cmd += ["-e", f"{k}={v}"]
     if network:
         cmd += ["--network", NETWORK, "-e", f"HTTPS_PROXY={PROXY}", "-e", f"HTTP_PROXY={PROXY}"]

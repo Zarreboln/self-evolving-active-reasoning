@@ -168,7 +168,8 @@ class Run:
                 log = priv / "proposer.jsonl"
                 t0 = time.time()
                 rc = run_proposer.run(ws, log, timeout=OFF.TIMEOUT, prompt=OFF.task_prompt(it, len(O.CELLS), self.a.n),
-                                      system=OFF.system_prompt(len(O.CELLS), self.a.n), effort=OFF.EFFORT)
+                                      system=OFF.system_prompt(len(O.CELLS), self.a.n), effort=OFF.EFFORT,
+                                      env=OFF.ENV)
                 pend = ws / "logs" / "pending_eval.json"
                 cands = json.loads(pend.read_text()).get("candidates", []) if pend.exists() else []
                 existing = set(self.names().values())

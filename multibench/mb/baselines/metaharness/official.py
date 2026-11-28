@@ -18,6 +18,11 @@ MODEL = "Qwen3.5-9B"
 # proposer settings of meta_harness.py propose_claude()
 EFFORT = "max"
 TIMEOUT = 2400
+# Claude Code now runs Agent subagents in the background by default; in -p mode the session then ends while the
+# analysis subagent is still working and kills it (seen 2026-11-28, mhoff_pb_sciworld iter001). The official
+# workflow expects each subagent to return its result to the main session (Step 1 -> Step 2), as the CLI did
+# when the reference example was written, so subagents run in the foreground.
+ENV = {"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
 
 
 def check_clone():

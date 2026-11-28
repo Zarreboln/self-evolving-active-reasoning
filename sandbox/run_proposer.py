@@ -161,7 +161,8 @@ def limit_reset(log: Path):
     return t
 
 
-def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=True, max_waits=24):
+def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=True, max_waits=24,
+        prompt=None, system=None, effort=None):
     """One session. If it hits an account's usage limit, the next account whose limit has not been hit is
     used at once; when all are limited, wait for the earliest reset. A limit never counts as a round."""
     import datetime as dt
@@ -181,7 +182,7 @@ def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=T
                 time.sleep(max(60, wait))
                 continue
             acct = free[0]
-        rc = _run_once(ws, log, model, timeout, network, acct)
+        rc = _run_once(ws, log, model, timeout, network, acct, prompt, system, effort)
         t = limit_reset(log)
         if t is None:
             if acct:
@@ -194,9 +195,12 @@ def run(ws: Path, log: Path, model="claude-opus-5-5", timeout=45 * 60, network=T
     return rc
 
 
-def _run_once(ws: Path, log: Path, model, timeout, network, acct=None):
+def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=None, system=None, effort=None):
+    """prompt/system/effort default to our TASK.md protocol; the Meta-Harness baseline passes its official
+    task prompt, its skill as an appended system prompt, and effort "max" (mb/baselines/metaharness)."""
     ws = ws.resolve()
-    task = "Follow the instructions in TASK.md (they are repeated here).\n\n" + (ws / "TASK.md").read_text()
+    task = prompt if prompt is not None else (
+        "Follow the instructions in TASK.md (they are repeated here).\n\n" + (ws / "TASK.md").read_text())
     extra = {}
     if model.startswith("deepseek"):
         var, secret, extra = _deepseek_env(model)
@@ -225,6 +229,10 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None):
     cmd += [IMAGE, "claude", "-p", task, "--safe-mode", "--permission-mode", "acceptEdits",
             "--output-format", "stream-json", "--verbose", "--model", model,
             "--tools", TOOLS, "--allowedTools", TOOLS, "--disallowedTools", "WebFetch,WebSearch"]
+    if system:
+        cmd += ["--append-system-prompt", system]
+    if effort:
+        cmd += ["--effort", effort]
     env = os.environ | {var: secret, "PATH": os.path.dirname(DOCKER) + ":" + os.environ["PATH"]}
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w") as f:

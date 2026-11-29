@@ -216,7 +216,7 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=No
            "--read-only", "--tmpfs", "/home/proposer:rw,exec,uid=1001,gid=1001,size=512m",
            "--tmpfs", "/tmp:rw,exec,size=512m",
            "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-           "--memory", "6g", "--pids-limit", "512",
+           "--memory", os.environ.get("PROPOSER_MEMORY", "2g"), "--pids-limit", "512",
            "-v", f"{ws}:/work:rw", "-w", "/work",
            "-e", var, "-e", "HOME=/home/proposer", "-e", "DISABLE_AUTOUPDATER=1",
            "-e", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"]

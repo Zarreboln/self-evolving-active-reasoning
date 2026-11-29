@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -25,7 +26,7 @@ from mb.evolve.check import problems
 SANDBOX = Path(__file__).resolve().parents[4] / "sandbox"
 # The Docker VM has 8.3 GB; ten concurrent proposer containers were OOM-killed (rc 137, 2026-11-28), so at most
 # SLOTS proposer sessions run at once across all runs (file locks); the others wait.
-SLOTS = 2
+SLOTS = int(os.environ.get("PROPOSER_SLOTS", "4"))   # 2026-11-28: 4 at once, each container capped at 2 GB
 SLOT_DIR = O.RUNS / ".mhoff_slots"
 
 

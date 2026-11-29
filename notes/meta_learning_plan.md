@@ -111,3 +111,17 @@ episode, code-action share, rate of negative transfer (composed start below the 
 - θ overfits to the meta-train families; meta-test must include unseen families.
 - On familiar tasks Opus's own knowledge dominates and hides θ (the reason for screening).
 - Small groups make curves noisy; use enough problems per group or repeat streams.
+
+## 10. Formal version (2026-11-28): theta from empty — `mb/evolve/meta_learn0.py`
+
+- theta r0 is empty: no components, no admitted games, empty structure tree and playbooks. Round 1's composes are
+  written from nothing (the one-shot baseline is round 1's start).
+- Per development task: support = 20 search problems (probe 3, then 17 in 3 groups with an edit before groups 2 and
+  3); query = 20 selection problems played once by the final version.
+- Admission gate (code, not the model): a task's adapted harness enters theta only if its query score beats the base
+  agent's query score on the same problems.
+- Outer session per round rewrites theta: components distilled from the admitted harnesses (each shared by >= 2
+  games, generalised over their differences), cards (when to use, when not), structure tree, both playbooks;
+  `changes.md` gives the evidence. Node code must pass the static check or it is not imported.
+- 4 rounds. Meta-test: theta frozen, deploy3 B --simple on the 7 new tasks, with r0 (empty) and r4.
+- Prompts are neutral (section 3); compose sees the whole library, no numeric retrieval.

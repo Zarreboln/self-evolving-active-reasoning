@@ -446,13 +446,22 @@ class Deploy(S.Run):
                     continue
                 if len(cands) == 2:
                     new = cands[1]
+            prev = None
             if SIMPLE and new is not None:   # simplest test (user, 2026-11-28): an edit is used at once, nothing compared
-                cur, new = new, None
+                prev, cur, new = cur, new, None
             code_cur = (self.vdir(c, cur) / "harness" / "harness.py").read_text()
             if new is None:
                 ep = self.play(f"{gt}_{cur}", code_cur, grp)
-                self.v_traces(c, cur, ep)
-                rec = {"outcome": f"played by {cur}", "current": cur}
+                if prev is not None and any(ep.parent.glob("rejected_*.json")):
+                    # the cluster's check rejected the new version (user, 2026-11-29): the group is played by the
+                    # previous version instead, and the next edit starts from it
+                    rej, cur = cur, prev
+                    ep = self.play(f"{gt}_{cur}", (self.vdir(c, cur) / "harness" / "harness.py").read_text(), grp)
+                    self.v_traces(c, cur, ep)
+                    rec = {"outcome": f"{rej} rejected by the check; played by {cur}", "current": cur, "rejected": rej}
+                else:
+                    self.v_traces(c, cur, ep)
+                    rec = {"outcome": f"played by {cur}", "current": cur}
             else:
                 a_items, b_items = grp[0::2], grp[1::2]
                 code_new = (self.vdir(c, new) / "harness" / "harness.py").read_text()

@@ -48,10 +48,17 @@ OUTER_TASK = """# Improve the library that new tasks start from
 A frozen code model (you, in other sessions) adapts a harness to each new game: it composes a first harness from a
 shared library, then edits it before each later group of problems. A frozen open model plays through the harness.
 `theta/` is what those sessions are given:
-- `theta/nodes/<id>.py` and `<id>.json`: the shared code. `kind` is skeleton (`workflow`) or module; `desc` is the
-  node's card: what it does, **when it applies and when it does not**; `members`, `slots`, `parents`, `role` as used.
-- `theta/compose_playbook.md`: appended to every compose session's instructions: how to use the library.
-- `theta/edit_playbook.md`: appended to every online-edit session's instructions: how to edit while playing.
+- `theta/nodes/<id>.py` and `<id>.json`: the shared code. `kind` is skeleton (`workflow`) or module; `members`,
+  `slots`, `parents`, `role` as used. `desc` is the node's **card**. Who reads it: the compose session, next to the
+  node's code, when it decides whether and how to use this node. Scope: this one node.
+- `theta/compose_playbook.md`. Who reads it: the compose session, once, at the start of a new game. What that session
+  has: the game's instructions, three traces of a plain agent on it, a short description and structure of the game,
+  and the nodes and similar earlier games retrieved for it. What it decides: the first harness for the game. Scope:
+  how to go from those materials to a first harness.
+- `theta/edit_playbook.md`. Who reads it: each online-edit session, before a group of problems. What that session
+  has: the harness in use, its earlier versions with their proposals, and the traces of every problem played so far
+  (no scores). What it decides: the version played on the next group. Scope: how to go from those traces to the
+  next version.
 
 `rounds/` holds this round's runs, one folder per development game treated as new (its own code was hidden from the
 library): `this_game.txt`, `compose.json` (which nodes were used and why), `versions/<v>/harness.py` and

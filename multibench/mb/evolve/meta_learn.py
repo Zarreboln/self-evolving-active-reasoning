@@ -59,15 +59,58 @@ library): `this_game.txt`, `compose.json` (which nodes were used and why), `vers
 the mean score of each group, in play order (group 1 was played by `v0`, each later group by the version edited
 just before it). The aim is the mean over groups and games, i.e. a good start and fast improvement.
 
-Change `theta/` so that the next new games adapt better: fix or replace node code that broke or misled, delete
-nodes that hurt, add a node when several games rebuilt the same thing, write on each card when to use it and when
-not to (from the negative transfer you see), and rewrite the two playbooks with what worked and what did not, as
-general rules. Write `changes.md`: each change and the evidence for it (game folder, group, episode).
+You may change anything in `theta/`: node code (edit, delete, add), node cards and both playbooks, so that the
+next new games adapt better. Write `changes.md`: each change and the evidence for it (game folder, group, episode).
 
 Rules: no game or benchmark names, no answers or instance-specific content anywhere in `theta/`; general knowledge is
 fine. Node code must stay a standalone Python file under the harness rules (`python check_harness.py <file>` must
 pass for every node you touch). Keep cards and playbooks short: they are read at the start of every session.
 """
+
+
+# ---------------- neutral prompts (user, 2026-11-28: no strong leaning; the playbooks start empty) ----------------
+NEUTRAL_DESCRIBE = """# Describe a new game
+
+`evidence/{tid}/` has a few traces of a plain agent playing a game (its instructions are the first message).
+Write `description.txt`: one or two sentences on what the game is: what the agent has to achieve, what it observes,
+and what feedback it gets. Describe the game, not how to play it. No game or benchmark names.
+Write `capabilities.json`: an empty list `[]`.
+"""
+
+
+def neutral_compose(t):
+    subs = [("`this_game.txt` gives its description and required capabilities", "`this_game.txt` describes it"),
+            (" how many games use them (more = more general)", " how many games use them"),
+            ("Write `harness.py` for game `{tid}` by putting together what fits from these, adapting only what this game needs\n"
+             "to run: its formats, symbols, lengths, wording of its messages. Do not add new strategies or tune it to the\n"
+             "traces; improving it is the next step. If nothing fits, keep the base agent. Write `harness.md`:",
+             "Write `harness.py` for game `{tid}`; you may use any of these, adapt them, or write your own. Write `harness.md`:")]
+    for a, b in subs:
+        assert a in t, a[:50]
+        t = t.replace(a, b)
+    return t
+
+
+def neutral_edit(t):
+    a = ("there are no scores: only what the game\nitself says in the traces (its messages, and whether it says an episode was won or lost) tells you how an\n"
+         "episode went.")
+    assert a in t
+    t = t.replace(a, "you are not given scores; the traces show\neverything the game said.")
+    i, j = t.index("## How to read the evidence"), t.index("## Rules")
+    t = t[:i] + ("## What to do\n\nImprove the harness for the next problems, using the evidence. Before you finish, check that it\n"
+                 "passes `python check_harness.py harness/harness.py` and runs with `python mock_env.py`. Write `proposal.md` in\n"
+                 "the workspace root: what you changed and why.\n\n") + t[j:]
+    return t
+
+
+def neutral_edit_note(t):
+    for a, b in [("- Keep functions small and named for what they do, with symbols, lengths and formats as named parameters. No game\n"
+                  "  or benchmark names anywhere.", "- No game or benchmark names anywhere."),
+                 ("- The next problems are split between the version in use and yours; a judge reads both sides' traces and keeps\n"
+                  "  the one that plays better.", "- Your version is used for the next problems.")]:
+        assert a in t, a[:40]
+        t = t.replace(a, b)
+    return t
 
 
 def load_theta(d):
@@ -101,7 +144,7 @@ def with_playbooks(books):
     D.TEST_EDIT = BASE_EDIT + "\n## Playbook: how to edit while playing (learned)\n\n" + esc(books["edit_playbook.md"])
 
 
-BASE_COMPOSE, BASE_EDIT = S.TASK_COMPOSE, D.TEST_EDIT
+BASE_COMPOSE, BASE_EDIT = neutral_compose(S.TASK_COMPOSE), neutral_edit(D.TEST_EDIT)
 
 
 class Inner(D.Deploy):
@@ -276,11 +319,14 @@ def main():
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--tasks", default="")
     ap.add_argument("--test", action="store_true")
+    ap.add_argument("--theta", default="", help="with --test: which theta (r0, r1, ...); default the last")
     ap.add_argument("--remote", default=f"mailbox:{Path.home() / 'evo_b_mailbox'}")
     a = ap.parse_args()
     a.version, a.limit, a.n, a.graph = "B", None, 20, str(SEED_GRAPH)
     # the same settings as dep3_B (launch_test_simple.sh): --version B --simple --struct-hint --compose-free
-    S.STRUCT_HINT, S.COMPOSE_FREE, S.NO_TRANSFER = True, True, False
+    S.STRUCT_HINT, S.COMPOSE_FREE, S.NO_TRANSFER = False, True, False   # no role checklists (neutral)
+    S.TASK_DESCRIBE = NEUTRAL_DESCRIBE
+    D.TEST_EDIT_NOTE = neutral_edit_note(D.TEST_EDIT_NOTE)
     S.STRUCT_RETRIEVE, S.REPR_D = True, True          # as Deploy.start_graph sets them for the v020 graph
     D.SIMPLE, D.GATE, D.SINGLE = True, False, False
     from mb.baselines.metaharness.driver import take_slot
@@ -302,17 +348,17 @@ def main():
         for k, v in PLAYBOOK_START.items():
             (t0 / k).write_text(v)
     if a.test:
-        last = sorted((root / "theta").glob("r*"), key=lambda p: int(p.name[1:]))[-1]
+        last = (root / "theta" / a.theta) if a.theta else sorted((root / "theta").glob("r*"), key=lambda p: int(p.name[1:]))[-1]
         g, meta, books = load_theta(last)
         with_playbooks(books)
-        out = RUNS / f"{a.run}_test"
+        out = RUNS / f"{a.run}_test_{last.name}"
         out.mkdir(exist_ok=True)
         (out / "theta_used.txt").write_text(str(last))
         tmp = out / "graph_src"
         tmp.mkdir(exist_ok=True)
         shutil.copy(last / "graph.json", tmp / "graph.json")
         shutil.copy(last / "meta.json", tmp / "meta.json")
-        a.run, a.graph = f"{a.run}_test", str(tmp)
+        a.run, a.graph = out.name, str(tmp)
         D.Deploy(a).loop()
         print("meta-test done", flush=True)
         return

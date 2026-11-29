@@ -5,21 +5,26 @@ theta (all files; Opus and Qwen are frozen):
                        that use it) and the games admitted so far (their harness, description and structure)
   structure_tree.md    how the admitted games are grouped by what they are, and which components each group uses
   compose_playbook.md  how to start a new game from the library            (read by compose, step 5)
-  edit_playbook.md     how to modify the harness while the game is played  (read by every edit, step 6)
-theta r0 is empty: no components, no games, empty documents. Round 1's composes are therefore written from nothing.
+  edit_playbook.md     how to modify the harness while the game is played  (read by every edit, step 4)
+  experience.md        what each edit did: version, its proposal's title, the group mean before and after; appended
+                       by code each round, read by the outer session only (it cannot rewrite it)
+theta r0 is empty: no components, no games, empty documents. Round 1's composes are therefore written from nothing,
+so round 1 evolves every development game from scratch.
 
 Inner loop, one development task treated as new (its own entries hidden from theta, leave one out):
-  support = its 20 search problems: probe 3 with the base agent, describe (structure profile), compose from theta,
-            then the other 17 in 3 groups with an edit before groups 2 and 3 (deploy3 B --simple);
+  support = a stream of its first 50 search problems (all 21 for the one task that has fewer), the same as a meta-test
+            stream (user, 2026-11-28): probe 3 with the base agent, describe (structure profile), compose from theta,
+            then the rest in 5 groups with an edit before groups 2 to 5, each used at once (deploy3 B --simple);
   query   = its 20 selection problems, played once by the final version (never seen by any session).
 Outer loop, one Opus session per round: reads every inner run (versions, edits, traces, support group means, query
 score, the base agent's query score) and rewrites theta: distils components from the round's harnesses, writes cards
 (when to use, when not), rebuilds the structure tree, rewrites both playbooks. A game's harness is admitted to theta
-only if it adapted well: its query score is above the base agent's (gate, applied by code).
+only if it adapted well: its query score is above the base agent's and above the query score of the game's harness
+already in theta, so theta keeps each game's best harness (gate, applied by code).
 Meta-test: theta frozen; deploy3 B --simple on the 7 new tasks, with the final theta and with the empty theta r0.
 
-    python -m mb.evolve.meta_learn0 --run mz1 --rounds 4
-    python -m mb.evolve.meta_learn0 --run mz1 --test --theta r0|r4
+    python -m mb.evolve.meta_learn0 --run mz2 --rounds 4
+    python -m mb.evolve.meta_learn0 --run mz2 --test --theta r0|r4
 """
 from __future__ import annotations
 
@@ -42,6 +47,10 @@ EMPTY_GRAPH = {"nodes": {}, "leaves": {}, "vecs": {}, "descriptions": {}, "order
                "structures": {}, "configs": {}, "capabilities": {}}
 EMPTY_META = {"scores": {}, "per_episode": {}, "last_export": {}, "start": {}, "used": {}, "leaf_cand": {}, "units": 0}
 DOCS = {"structure_tree.md": "(empty: no games yet)\n", "compose_playbook.md": "(empty)\n", "edit_playbook.md": "(empty)\n"}
+EXPERIENCE = "experience.md"             # written by code only
+EXP_HEAD = "# Experience: what each edit did (appended by code; group means are the support problems' mean score)\n"
+DEV_STREAM = Path.home() / "expb_inputs" / "dev_stream.json"   # first 50 search problems per development task
+GROUPS = 5                                # as at meta-test: 4 edits
 
 COMPOSE_EMPTY = """# Build a new game's first harness
 
@@ -72,13 +81,17 @@ sessions are given, and you maintain it:
   the first harness. Scope: how to go from those to a first harness (step 5).
 - `theta/edit_playbook.md`: read by every online-edit session. What it has: the harness in use, its earlier versions
   and proposals, the traces played so far (no scores). What it decides: the next version. Scope: how to modify (step 6).
-- `theta/games/taskN/`: the games admitted so far: `harness.py`, `harness.md`, `this_game.txt`. Admission is decided
-  by code, not by you: a game is admitted when its adapted harness beat the plain agent on held-out problems.
+- `theta/games/taskN/`: the games admitted so far: `harness.py`, `harness.md`, `this_game.txt`, `query.txt`. Admission
+  is decided by code, not by you: a game's adapted harness enters when it beats the plain agent on held-out problems
+  and the game's harness already here; so each game keeps its best harness.
+- `theta/experience.md`: every edit of every round so far: game, version, the edit's proposal title, the group mean
+  before and after it; and each game's query score. Kept by code: read it, do not edit it.
 
 `rounds/taskN/` holds this round's run of each development game, adapted as if new (its own entries were hidden):
 `this_game.txt`, `compose.json`, `versions/<v>/harness.py` and `proposal.md` (v0 composed, then one per edit),
 `episodes/<group>/<episode>/trace.md`, and `scores.json`: `support_group_means` (groups in play order), `query`
-(the final version on 20 held-out problems), `base_query` (the plain agent on the same problems) and `admitted`.
+(the final version on 20 held-out problems), `base_query` (the plain agent on the same problems), `theta_query` (the
+game's harness already in theta, if any) and `admitted`.
 The aim for the next round: higher query scores and support curves that start higher and rise faster.
 
 Rewrite `theta/` from this round's evidence: components (add, edit, merge, delete), cards, the structure tree and both
@@ -96,6 +109,11 @@ def gname(order, x):
 
 class Inner0(M.Inner):
     """M.Inner (support play on the search split, leave one out) plus a query evaluation of the final version."""
+
+    def __init__(self, a, rdir, g):
+        super().__init__(a, rdir, g)
+        stream = json.loads(DEV_STREAM.read_text())
+        self.problems = {t: [(t, i) for i in stream[t]] for t in self.tasks}
 
     def run_and_query(self, k, t, g, meta):
         self.run_task(k, t, g, meta)
@@ -115,6 +133,38 @@ class Inner0(M.Inner):
             fs = [ex.submit(self.run_and_query, k, t, M.leave_one_out(self.g0, t), json.loads(json.dumps(EMPTY_META)))
                   for k, t in enumerate(self.tasks, 1)]
             return [f.result() for f in fs]
+
+
+def title(md):
+    """The first non-empty line of a proposal, without markdown heading marks."""
+    for ln in md.splitlines():
+        if ln.strip():
+            return ln.strip().lstrip("#").strip()[:160]
+    return "(no proposal)"
+
+
+def experience(inner, r, order, groups, results, admitted, prev_q):
+    """This round's lines for theta/experience.md: every edit (version, proposal title, group mean before -> after)
+    and each game's query result. Built by code from the round's records and our private scores."""
+    lines = [f"\n## Round {r}\n"]
+    for k, t in enumerate(inner.tasks, 1):
+        c, gm = inner.cid(t), (groups.get(t) or [])
+        f2 = lambda x: "?" if x is None else f"{x:.2f}"
+        lines.append(f"### {gname(order, t)}\n")
+        vers = [(inner.done(f"T{k}_g{j}_done") or {}).get("current") for j in range(1, GROUPS + 1)]
+        lines.append(f"- group means: {' -> '.join(f2(x) for x in gm)} (versions {' / '.join(v or '?' for v in vers)})")
+        for j in range(2, GROUPS + 1):
+            v, before, after = vers[j - 1], gm[j - 2] if len(gm) >= j - 1 else None, gm[j - 1] if len(gm) >= j else None
+            if not v or v == vers[j - 2]:
+                lines.append(f"- edit before group {j}: no new version, group {f2(before)} -> {f2(after)}")
+                continue
+            pf = inner.vdir(c, v) / "proposal.md"
+            ttl = title(pf.read_text()) if pf.exists() else "(no proposal)"
+            lines.append(f"- edit before group {j} -> {v}: \"{ttl}\"; group {f2(before)} -> {f2(after)}")
+        res = results[k - 1]
+        lines.append(f"- query: final {res['final']} {f2(res['query'])}, plain agent {f2(res['base_query'])}, "
+                     f"harness in theta before {f2(prev_q[t]) if t in prev_q else 'none'}; admitted: {'yes' if admitted[t] else 'no'}\n")
+    return "\n".join(lines) + "\n"
 
 
 def base_query(a, t):
@@ -153,10 +203,13 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
     for f in ("harness_lib.py", "mock_env.py"):
         shutil.copy(D.HERE / "ws_template" / f, ws / f)
     groups = inner.group_scores()
+    prev_q = dict(g.get("leaf_query", {}))
+    exp_in = (Path(theta_in) / EXPERIENCE).read_text() if (Path(theta_in) / EXPERIENCE).exists() else EXP_HEAD
     admitted = {}
     for k, t in enumerate(inner.tasks, 1):
         r = results[k - 1]
-        ok = r["query"] is not None and r["base_query"] is not None and r["query"] > r["base_query"]
+        ok = (r["query"] is not None and r["base_query"] is not None and r["query"] > r["base_query"]
+              and (t not in prev_q or prev_q[t] is None or r["query"] > prev_q[t]))
         admitted[t] = ok
         dst = ws / "rounds" / gname(order, t)
         dst.mkdir(parents=True)
@@ -175,7 +228,8 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         for e in sorted((rdir / "exports").glob(f"T{k}_g*")):
             shutil.copytree(e / "episodes", dst / "episodes" / e.name.split("_", 1)[1], dirs_exist_ok=True)
         (dst / "scores.json").write_text(json.dumps({"support_group_means": groups.get(t), "query": r["query"],
-                                                     "base_query": r["base_query"], "admitted": ok}, indent=1))
+                                                     "base_query": r["base_query"], "theta_query": prev_q.get(t),
+                                                     "admitted": ok}, indent=1))
     # admit games by code (before the session, so it sees them in theta/games)
     g2 = json.loads(json.dumps(g))
     for k, t in enumerate(inner.tasks, 1):
@@ -186,6 +240,7 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         v = inner.vdir(c, r["final"])
         g2["leaves"][t] = {"code": (v / "harness" / "harness.py").read_text(), "doc": (v / "harness.md").read_text()
                            if (v / "harness.md").exists() else ""}
+        g2.setdefault("leaf_query", {})[t] = r["query"]
         tg = rdir / "workspaces" / f"T{k}_compose" / "this_game.txt"
         g2["descriptions"][t] = tg.read_text() if tg.exists() else ""
         try:
@@ -199,6 +254,12 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         d.joinpath("harness.py").write_text(g2["leaves"][t]["code"])
         d.joinpath("harness.md").write_text(g2["leaves"][t]["doc"])
         d.joinpath("this_game.txt").write_text(g2["descriptions"][t])
+    for x in g2["order"]:
+        d = ws / "theta" / "games" / gname(order, x)
+        if d.exists():
+            d.joinpath("query.txt").write_text(f"{g2.get('leaf_query', {}).get(x)}\n")
+    exp = exp_in + experience(inner, int(Path(theta_out).name[1:]), order, groups, results, admitted, prev_q)
+    (ws / "theta" / EXPERIENCE).write_text(exp)
     (ws / "TASK.md").write_text(OUTER)
     sys.path.insert(0, str(D.HERE.parents[2] / "sandbox"))
     import run_proposer
@@ -243,6 +304,7 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
     for k in DOCS:
         src = ws / "theta" / k
         (theta_out / k).write_text(src.read_text()[:6000] if src.exists() else books.get(k, ""))
+    (theta_out / EXPERIENCE).write_text(exp)            # code's copy, whatever the session did to its own
     if (ws / "changes.md").exists():
         shutil.copy(ws / "changes.md", theta_out / "changes.md")
     (theta_out / "round_summary.json").write_text(json.dumps({"admitted": admitted, "results": results,
@@ -297,6 +359,7 @@ def main():
         (t0 / "meta.json").write_text(json.dumps(EMPTY_META))
         for k, v in DOCS.items():
             (t0 / k).write_text(v)
+        (t0 / EXPERIENCE).write_text(EXP_HEAD)
     if a.test:
         last = (root / "theta" / a.theta) if a.theta else sorted((root / "theta").glob("r*"), key=lambda p: int(p.name[1:]))[-1]
         g, meta, books = M.load_theta(last)
@@ -310,7 +373,7 @@ def main():
         type("MLDeploy0", (M.NoRetrieval, D.Deploy), {})(a).loop()
         print("meta-test done", flush=True)
         return
-    D.GROUPS = M.GROUPS
+    D.GROUPS = GROUPS
     for r in range(1, a.rounds + 1):
         tin, tout = root / "theta" / f"r{r - 1}", root / "theta" / f"r{r}"
         if (tout / "graph.json").exists():

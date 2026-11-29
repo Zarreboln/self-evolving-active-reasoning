@@ -116,6 +116,9 @@ class Inner0(M.Inner):
         self.problems = {t: [(t, i) for i in stream[t]] for t in self.tasks}
 
     def run_and_query(self, k, t, g, meta):
+        f = self.dir / "private" / f"T{k}_result.json"
+        if f.exists():                                                   # resumed run: this task is finished
+            return json.loads(f.read_text())
         self.run_task(k, t, g, meta)
         c = self.cid(t)
         cur = (self.done(f"T{k}_current") or {}).get("current", "v0")
@@ -199,9 +202,9 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         d.joinpath("harness.py").write_text(g["leaves"][x]["code"])
         d.joinpath("harness.md").write_text(g["leaves"][x].get("doc", ""))
         d.joinpath("this_game.txt").write_text(g["descriptions"].get(x, ""))
-    shutil.copy(D.HERE / "check.py", ws / "check_harness.py")
+    shutil.copy(S.HERE / "check.py", ws / "check_harness.py")
     for f in ("harness_lib.py", "mock_env.py"):
-        shutil.copy(D.HERE / "ws_template" / f, ws / f)
+        shutil.copy(S.HERE / "ws_template" / f, ws / f)
     groups = inner.group_scores()
     prev_q = dict(g.get("leaf_query", {}))
     exp_in = (Path(theta_in) / EXPERIENCE).read_text() if (Path(theta_in) / EXPERIENCE).exists() else EXP_HEAD
@@ -261,7 +264,7 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
     exp = exp_in + experience(inner, int(Path(theta_out).name[1:]), order, groups, results, admitted, prev_q)
     (ws / "theta" / EXPERIENCE).write_text(exp)
     (ws / "TASK.md").write_text(OUTER)
-    sys.path.insert(0, str(D.HERE.parents[2] / "sandbox"))
+    sys.path.insert(0, str(S.HERE.parents[2] / "sandbox"))
     import run_proposer
     from mb.baselines.metaharness.driver import take_slot
     slot = take_slot()

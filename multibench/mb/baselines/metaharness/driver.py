@@ -33,8 +33,9 @@ SLOT_DIR = O.RUNS / ".mhoff_slots"
 def take_slot():
     import fcntl
     SLOT_DIR.mkdir(exist_ok=True)
+    allowed = [int(x) for x in os.environ.get("PROPOSER_SLOT_IDS", "").split(",") if x.strip()] or range(SLOTS)
     while True:
-        for k in range(SLOTS):
+        for k in allowed:                     # PROPOSER_SLOT_IDS limits a run to some slots (priority, 2026-11-28)
             f = open(SLOT_DIR / f"slot{k}.lock", "w")
             try:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -23,6 +23,7 @@ Meta-test: deploy3 version B --simple on the test tasks with the final theta (ru
 from __future__ import annotations
 
 import argparse
+import re
 import json
 import shutil
 import sys
@@ -42,6 +43,7 @@ GROUPS = 3
 
 PLAYBOOK_START = {"compose_playbook.md": "(empty: no guidance yet beyond the task above)\n",
                   "edit_playbook.md": "(empty: no guidance yet beyond the task above)\n"}
+THETA_DOCS = list(PLAYBOOK_START) + ["structure_tree.md"]
 
 OUTER_TASK = """# Improve the library that new tasks start from
 
@@ -53,8 +55,10 @@ shared library, then edits it before each later group of problems. A frozen open
   node's code, when it decides whether and how to use this node. Scope: this one node.
 - `theta/compose_playbook.md`. Who reads it: the compose session, once, at the start of a new game. What that session
   has: the game's instructions, three traces of a plain agent on it, a short description and structure of the game,
-  and the nodes and similar earlier games retrieved for it. What it decides: the first harness for the game. Scope:
+  and the whole library with the structure tree. What it decides: the first harness for the game. Scope:
   how to go from those materials to a first harness.
+- `theta/structure_tree.md`. Who reads it: the compose session, with the library. Scope: how earlier games are
+  grouped by what they are, and which components each group uses, so a new game can be placed and matched.
 - `theta/edit_playbook.md`. Who reads it: each online-edit session, before a group of problems. What that session
   has: the harness in use, its earlier versions with their proposals, and the traces of every problem played so far
   (no scores). What it decides: the version played on the next group. Scope: how to go from those traces to the
@@ -66,7 +70,7 @@ library): `this_game.txt`, `compose.json` (which nodes were used and why), `vers
 the mean score of each group, in play order (group 1 was played by `v0`, each later group by the version edited
 just before it). The aim is the mean over groups and games, i.e. a good start and fast improvement.
 
-You may change anything in `theta/`: node code (edit, delete, add), node cards and both playbooks, so that the
+You may change anything in `theta/`: node code (edit, delete, add), node cards, the structure tree and both playbooks, so that the
 next new games adapt better. Write `changes.md`: each change and the evidence for it (game folder, group, episode).
 
 Rules: no game or benchmark names, no answers or instance-specific content anywhere in `theta/`; general knowledge is
@@ -120,9 +124,83 @@ def neutral_edit_note(t):
     return t
 
 
+# ---------------- no numeric retrieval: the whole library, a learnable structure tree (user, 2026-11-28) ----------------
+COMPOSE_ML = """# Build a new game's first harness
+
+A frozen open model plays games through harnesses (`run_episode(env, chat)`; `base_agent.py` is the plain starting
+agent). Game `{tid}` is new: `this_game.txt` describes it and gives its structure, and `evidence/{tid}/` has a few
+traces of the base agent on it. You are given the library learned on earlier games:
+- `nodes/`: code components (`<id>.py`), each with `<id>.json`: its kind (`workflow` = skeleton, or module), its card
+  (`desc`), the earlier games that use it, and for skeletons their slots.
+- `similar_games/`: the earlier games' complete harnesses (`taskN.py`, described in `taskN.md`; `about.json` gives
+  each one's structure and which components it uses).
+- `structure_tree.md`: how the earlier games are grouped by structure, and which components each group uses.
+
+Write `harness.py` for game `{tid}`; you may use any of this, adapt it, or write your own. Write `harness.md`: how the
+harness works, its main functions and what each does, its parameters. Write `compose.json`:
+{{"used_nodes": ["<node id>", ...], "used_games": ["taskN", ...], "notes": "<what you took from where>"}}.
+No game or benchmark names or answers anywhere. `check_harness.py` checks the static rules; `replay_test.py`
+replays this game's recorded episodes to it (`python replay_test.py harness.py`): it must pass.
+"""
+
+
+def tid_of(x):
+    return f"task{D.DEV_CELLS.index(x) + 1}"
+
+
+def initial_structure_tree(g):
+    """theta r0's structure tree, from the earlier games' structure profiles and configs: goal, then the feedback or
+    observation channel; each leaf lists its games and the components they use."""
+    top = lambda d: max(d.items(), key=lambda kv: kv[1])[0] if d else "?"
+    groups = {}
+    for x in g["order"]:
+        st = g["structures"].get(x, {})
+        groups.setdefault(top(st.get("goal", {})), {}).setdefault(top(st.get("observation_channel", {})), []).append(x)
+    lines = ["# Structure tree", "", "Earlier games grouped by what they are; each group lists the components its games use.", ""]
+    for goal, chans in groups.items():
+        lines.append(f"- goal: {goal}")
+        for ch, xs in chans.items():
+            comps = []
+            for x in xs:
+                cf = g.get("configs", {}).get(x, {})
+                comps += [cf.get("workflow")] + [m for m in (cf.get("slots") or {}).values() if m and m != "own"]
+            comps = list(dict.fromkeys(c for c in comps if c))
+            lines.append(f"  - observation: {ch}")
+            lines.append(f"    - games: {', '.join(tid_of(x) for x in xs)}")
+            lines.append(f"    - components: {', '.join(comps) or 'none'}")
+    return "\n".join(lines) + "\n"
+
+
+class NoRetrieval:
+    """Mixin for Deploy: hand over the whole library instead of retrieving by structure, plus the structure tree."""
+    tree_text = ""
+
+    def start_graph(self):
+        g, meta = super().start_graph()
+        S.REPR_D = False                       # start_graph turns it on for the v020 graph; keep the neutral text
+        return g, meta
+
+    def retrieve(self, g, c):
+        self._struct_info, self._by_slot = {}, {}
+        tasks = {x: None for x in g["order"] if x in g.get("leaves", {})}
+        workflows = {n: None for n, nd in g["nodes"].items() if nd.get("kind") == "workflow"}
+        modules = {n: {"role": nd.get("role"), "games_using_it": len(nd.get("members", {}))}
+                   for n, nd in g["nodes"].items() if nd.get("kind") != "workflow"}
+        return tasks, workflows, modules
+
+    def lay_out(self, d, g, meta, tasks, workflows, modules):
+        shown = super().lay_out(d, g, meta, tasks, workflows, modules)
+        txt = self.tree_text
+        for x in D.DEV_CELLS:                  # leave one out: a hidden game is not in the tree either
+            if x not in g["order"]:
+                txt = re.sub(rf"\b{tid_of(x)}\b,? ?", "", txt)
+        (d / "structure_tree.md").write_text(txt)
+        return shown
+
+
 def load_theta(d):
     g, meta = json.loads((d / "graph.json").read_text()), json.loads((d / "meta.json").read_text())
-    books = {k: (d / k).read_text() for k in PLAYBOOK_START}
+    books = {k: (d / k).read_text() for k in THETA_DOCS if (d / k).exists()}
     return g, meta, books
 
 
@@ -147,14 +225,15 @@ def leave_one_out(g, task):
 def with_playbooks(books):
     """Append the playbooks to the fixed compose and edit prompts (they are str.format templates)."""
     esc = lambda t: t.replace("{", "{{").replace("}", "}}")
-    S.TASK_COMPOSE = BASE_COMPOSE + "\n## Playbook: how to use the shared code (learned)\n\n" + esc(books["compose_playbook.md"])
+    S.TASK_COMPOSE = BASE_COMPOSE + "\n## Playbook: how to use the library (learned)\n\n" + esc(books["compose_playbook.md"])
+    NoRetrieval.tree_text = books.get("structure_tree.md", "")
     D.TEST_EDIT = BASE_EDIT + "\n## Playbook: how to edit while playing (learned)\n\n" + esc(books["edit_playbook.md"])
 
 
-BASE_COMPOSE, BASE_EDIT = neutral_compose(S.TASK_COMPOSE), neutral_edit(D.TEST_EDIT)
+BASE_COMPOSE, BASE_EDIT = COMPOSE_ML, neutral_edit(D.TEST_EDIT)
 
 
-class Inner(D.Deploy):
+class Inner(NoRetrieval, D.Deploy):
     """deploy3 version B --simple on development tasks (search problems), leave-one-out library."""
 
     def __init__(self, a, rdir, g):
@@ -311,9 +390,9 @@ def outer(a, rdir, theta_in, theta_out, inner):
     theta_out.mkdir(parents=True, exist_ok=True)
     (theta_out / "graph.json").write_text(json.dumps(g2))
     (theta_out / "meta.json").write_text(json.dumps(meta))
-    for k in PLAYBOOK_START:
+    for k in THETA_DOCS:
         src = ws / "theta" / k
-        (theta_out / k).write_text(src.read_text()[:6000] if src.exists() else books[k])
+        (theta_out / k).write_text(src.read_text()[:6000] if src.exists() else books.get(k, ""))
     if (ws / "changes.md").exists():
         shutil.copy(ws / "changes.md", theta_out / "changes.md")
     (theta_out / "import_log.txt").write_text("\n".join(log) + "\n")
@@ -331,10 +410,10 @@ def main():
     a = ap.parse_args()
     a.version, a.limit, a.n, a.graph = "B", None, 20, str(SEED_GRAPH)
     # the same settings as dep3_B (launch_test_simple.sh): --version B --simple --struct-hint --compose-free
-    S.STRUCT_HINT, S.COMPOSE_FREE, S.NO_TRANSFER = False, True, False   # no role checklists (neutral)
+    S.STRUCT_HINT, S.COMPOSE_FREE, S.NO_TRANSFER = False, False, False  # neutral: no checklists, our own compose text
     S.TASK_DESCRIBE = NEUTRAL_DESCRIBE
     D.TEST_EDIT_NOTE = neutral_edit_note(D.TEST_EDIT_NOTE)
-    S.STRUCT_RETRIEVE, S.REPR_D = True, True          # as Deploy.start_graph sets them for the v020 graph
+    S.STRUCT_RETRIEVE, S.REPR_D = True, False   # structures still written for a new game; no 'build from a skeleton' note
     D.SIMPLE, D.GATE, D.SINGLE = True, False, False
     from mb.baselines.metaharness.driver import take_slot
     orig = S.Run.propose
@@ -354,6 +433,7 @@ def main():
         shutil.copy(SEED_GRAPH / "meta.json", t0 / "meta.json")
         for k, v in PLAYBOOK_START.items():
             (t0 / k).write_text(v)
+        (t0 / "structure_tree.md").write_text(initial_structure_tree(json.loads((SEED_GRAPH / "graph.json").read_text())))
     if a.test:
         last = (root / "theta" / a.theta) if a.theta else sorted((root / "theta").glob("r*"), key=lambda p: int(p.name[1:]))[-1]
         g, meta, books = load_theta(last)
@@ -366,7 +446,7 @@ def main():
         shutil.copy(last / "graph.json", tmp / "graph.json")
         shutil.copy(last / "meta.json", tmp / "meta.json")
         a.run, a.graph = out.name, str(tmp)
-        D.Deploy(a).loop()
+        type("MLDeploy", (NoRetrieval, D.Deploy), {})(a).loop()
         print("meta-test done", flush=True)
         return
     D.GROUPS = GROUPS

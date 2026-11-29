@@ -138,6 +138,15 @@ class Inner0(M.Inner):
             return [f.result() for f in fs]
 
 
+def norm_slots(sl):
+    """Cards may list slot names; the library expects {name: {"default": node or None, ...}}."""
+    if isinstance(sl, list):
+        return {str(x): {"default": None} for x in sl}
+    if isinstance(sl, dict):
+        return {k: (v if isinstance(v, dict) else {"default": None}) for k, v in sl.items()}
+    return {}
+
+
 def title(md):
     """The first non-empty line of a proposal, without markdown heading marks."""
     for ln in md.splitlines():
@@ -282,7 +291,7 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         except Exception:
             info = {}
         code = f.read_text()
-        bad = problems(code)
+        bad = problems(code) or ([] if info else ["no card (.json) next to the code"])
         if bad:
             if n in g["nodes"]:
                 nodes[n] = g["nodes"][n]
@@ -294,7 +303,7 @@ def outer(a, rdir, theta_in, theta_out, inner, results):
         mem = mem if isinstance(mem, list) else list(mem)
         nodes[n] = {"code": code, "kind": info.get("kind", "module"), "desc": str(info.get("desc", ""))[:2000],
                     "role": info.get("role"), "entry": info.get("entry"), "params": info.get("params") or {},
-                    "slots": info.get("slots") or {}, "parents": info.get("parents") or [],
+                    "slots": norm_slots(info.get("slots")), "parents": info.get("parents") or [],
                     "members": {back[m]: 1 for m in mem if m in back}}
         log.append(("new " if n not in g["nodes"] else "kept/edited ") + n)
     for n in nodes:

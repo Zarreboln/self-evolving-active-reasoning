@@ -212,7 +212,8 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=No
         var, secret, extra = _deepseek_env(model, PRIME_KEY_FILE, PRIME_URL)
     else:
         var, secret = (acct[1], acct[2].read_text().strip()) if acct else _credential()
-    cmd = [DOCKER, "run", "--rm", "-i",
+    name = f"proposer-{os.getpid()}-{int(time.time())}"
+    cmd = [DOCKER, "run", "--rm", "-i", "--name", name,
            "--read-only", "--tmpfs", "/home/proposer:rw,exec,uid=1001,gid=1001,size=512m",
            "--tmpfs", "/tmp:rw,exec,size=512m",
            "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
@@ -241,6 +242,8 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=No
                                timeout=timeout)
             return r.returncode
         except subprocess.TimeoutExpired:
+            # killing the docker client leaves the container running; remove it too
+            subprocess.run([DOCKER, "rm", "-f", name], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             f.write(f"\n[run_proposer] timed out after {timeout}s\n")
             return None
 

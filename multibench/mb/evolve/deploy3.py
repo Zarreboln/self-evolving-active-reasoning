@@ -277,7 +277,9 @@ class Deploy(S.Run):
                 shutil.copytree(d, arc / d.name, ignore=shutil.ignore_patterns("meta.json"))
                 (arc / d.name / "meta.json").write_text(json.dumps({"id": m["id"], "parent": m["parent"]}))
                 n = len(list((d / "episodes").iterdir())) if (d / "episodes").exists() else 0
-                rows.append(f"| {m['id']} | {m['parent'] or '-'} | {n} |")
+                rj = d / "rejected.md"
+                rows.append(f"| {m['id']} | {m['parent'] or '-'} | {n} |" if not rj.exists() else
+                            f"| {m['id']} | {m['parent'] or '-'} | 0, rejected by the check (see {d.name}/rejected.md) |")
             (arc / "summary.md").write_text("\n".join(rows) + "\n")
             shared = self.share_with_edit(ws, c, g, meta)
             (ws / "TASK.md").write_text(TEST_EDIT.format(model=S.MODEL, parent=cur, chat_cap=S.CHAT_CAP)
@@ -456,6 +458,11 @@ class Deploy(S.Run):
                     # the cluster's check rejected the new version (user, 2026-11-29): the group is played by the
                     # previous version instead, and the next edit starts from it
                     rej, cur = cur, prev
+                    why = "; ".join("; ".join(json.loads(r.read_text()).get("rejected", [])) or r.read_text()
+                                    for r in sorted(ep.parent.glob("rejected_*.json")))
+                    (self.vdir(c, rej) / "rejected.md").write_text(
+                        f"{rej} was rejected by the cluster's check before playing, so the group was played by "
+                        f"{cur}:\n\n{why}\n")
                     ep = self.play(f"{gt}_{cur}", (self.vdir(c, cur) / "harness" / "harness.py").read_text(), grp)
                     self.v_traces(c, cur, ep)
                     rec = {"outcome": f"{rej} rejected by the check; played by {cur}", "current": cur, "rejected": rej}

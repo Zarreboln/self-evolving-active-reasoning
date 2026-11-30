@@ -212,7 +212,7 @@ def _run_once(ws: Path, log: Path, model, timeout, network, acct=None, prompt=No
         var, secret, extra = _deepseek_env(model, PRIME_KEY_FILE, PRIME_URL)
     else:
         var, secret = (acct[1], acct[2].read_text().strip()) if acct else _credential()
-    name = f"proposer-{os.getpid()}-{int(time.time())}"
+    name = f"proposer-{os.getpid()}-{int(time.time())}-{os.urandom(3).hex()}"   # unique even when two sessions start in the same second
     cmd = [DOCKER, "run", "--rm", "-i", "--name", name,
            "--read-only", "--tmpfs", "/home/proposer:rw,exec,uid=1001,gid=1001,size=512m",
            "--tmpfs", "/tmp:rw,exec,size=512m",

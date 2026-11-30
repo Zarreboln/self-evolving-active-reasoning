@@ -13,6 +13,7 @@
 | *relation to dev tasks* | *same family* | *same family* | *seen benchmark, new subtask* | *unseen* | *unseen* | *unseen* | *unseen; needs the model's knowledge* | | | |
 | Official agent | 0.22 | 0.09 | 0.23 | 0.58 | 0.11 | 0.56 | 0.06 | 0.26 | $0 | no |
 | Meta-Harness (per benchmark) | 0.49 | 0.71 | 0.15 | – | – | – | – | 0.45 (3 tasks) | ≥ $114 (3 searches) | no (frozen) |
+| Meta-Harness (global) | 0.48 | 0.69 | 0.27 | 0.96 | 0.41 | 0.99 | 0.29 | 0.59 | ≥ $17 | no (frozen) |
 | Harness² | 0.31 | 0.32 | 0.23 | 0.58 | 0.72 | 0.82 | 0.08 | 0.44 | $110 | yes (streams the test tasks) |
 | Meta-Skills | 0.14 | 0.40 | 0.64 | 0.92 | 0.96 | 0.96 | 0.12 | 0.59 | $257 | yes (builds a harness per problem) |
 | Ours, empty θ, start only (r0, set A) | 0.57 | 0.76 | 0.58 | 0.00 | 0.89 | 1.00 | 0.22 | 0.57 | no meta-train | no |
@@ -20,7 +21,7 @@
 | Ours, learned θ, start only (r4, set A) | 0.82 | 0.80 | 0.58 | 1.00 | 1.00 | 1.00 | 0.11 | 0.76 | $108 meta-train | no |
 | **Ours, learned θ (r4, sets A–E)** | **0.86** | **0.88** | **0.90** | **1.00** | **1.00** | **1.00** | 0.19 | **0.83** | $108 meta-train + $22 test | yes (4 edits) |
 
-- Meta-Harness (per benchmark) searches one harness per dev benchmark and is tested only on the same benchmark's new subtask. **Meta-Harness (global)**, one harness searched on all 7 dev tasks and tested on all 7 test tasks, is still running.
+- Meta-Harness (per benchmark) searches one harness per dev benchmark and is tested only on the same benchmark's new subtask. **Meta-Harness (global)** searches one harness on all 7 dev tasks and is tested on all 7 test tasks. Three of its five search rounds hit the official 40-minute proposer limit without a candidate; the top three by search score went to the selection split, which chose c002 (selection 0.659 vs 0.655 and 0.112). Its cost counts only the two rounds that finished, so it is a lower bound.
 - ACE was not run.
 - The "start only" rows use no test-time edits. They are the fair comparison with frozen Meta-Harness, and their difference (0.57 → 0.76) is what the learned θ adds to the start.
 - Problems scored: ours 47 per task (21 ALFWorld, 30 ScienceWorld; the first 3 problems are a probe played by the plain agent and are not scored); baselines 50 (24 ALFWorld, 33 ScienceWorld).
@@ -68,6 +69,7 @@ Caveat: during meta-train, leave-one-out keeps shared parts built partly from th
 | Method | Meta-train / search | Test | Total | Performance (mean over 7 test tasks) |
 |---|---|---|---|---|
 | Meta-Harness, per benchmark (Wordle $17.7, Hangman $49.1, ScienceWorld $47.4; lower bounds) | ≥ $114.2 | $0 (frozen) | ≥ $114.2 (3 test tasks only) | 0.45 (3 tasks only) |
+| Meta-Harness, global (iterations 3 and 4: $8.1 + $9.2; iterations 1, 2 and 5 timed out and recorded no cost) | ≥ $17.3 | $0 (frozen) | ≥ $17.3 | 0.59 |
 | Harness² | – | $110.4 (streams the test tasks) | $110.4 | 0.44 |
 | Meta-Skills | $49.7 (skill bank) | $204.4 (a harness built per problem) | $257.0 (all sessions; $2.9 not attributable to either phase) | 0.59 |
 | Ours, empty θ (r0) | $0 | $28.7 | $28.7 | 0.76 |
@@ -75,9 +77,8 @@ Caveat: during meta-train, leave-one-out keeps shared parts built partly from th
 
 ## Reading
 
-1. Ours (r4) is above every baseline on all 7 test tasks (mean 0.83 vs 0.59 for the strongest baseline, Meta-Skills), at a comparable cost.
+1. Ours (r4) has the best mean over the 7 test tasks (0.83 vs 0.59 for the strongest baselines, Meta-Skills and Meta-Harness global) and is best or tied on 6 of 7; Meta-Harness global is best on 20 Questions (0.29 vs 0.19). Its cost is comparable to the baselines.
 2. Most of that lead comes from the inner loop itself: with an empty θ (r0) we already reach 0.76. Meta-learning adds 0.76 → 0.83 over sets A–E and 0.57 → 0.76 on set A.
 3. Meta-learning helps most where the test task shares the bottleneck with dev tasks (Wordle hard5: 0.60 → 0.86, higher on every set). On unseen families it gives a faster start (ALFWorld 0 → 1.0 on set A) but the same ceiling. It does not help when the bottleneck is the frozen model's own knowledge (20 Questions).
 4. The learned start alone (r4 on set A, before any test-time edit) equals r0 averaged over sets A–E with its four edits (both 0.76).
 
-Pending: a 2×2 ablation that separates the learned start from the learned edit guide; Meta-Harness (global).

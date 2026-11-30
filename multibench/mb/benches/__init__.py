@@ -1,4 +1,4 @@
-"""The suite: one uniform handle per bench, imported lazily (ScienceWorld and ALFWorld are heavy).
+"""The suite: one uniform handle per bench, imported lazily (ScienceWorld, ALFWorld, WebShop and DBBench are heavy).
 
     from mb.benches import get
     b = get("alfworld")
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 BENCHES = ["wordle", "twentyq", "gn", "dc", "sp",
            "mastermind", "hangman", "minesweeper", "guessnumber", "guesswho",
            "circuit", "movierec", "boxinggym", "blicket",
-           "babyai", "alfworld", "sciworld"]
+           "babyai", "alfworld", "sciworld", "dbbench"]
 _AR = {"gn", "dc", "sp"}
 _TA = {"mastermind", "hangman", "minesweeper", "guessnumber", "guesswho"}
 _MTP = {"circuit", "movierec"}

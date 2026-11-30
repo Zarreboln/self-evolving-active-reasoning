@@ -34,6 +34,46 @@ import re
 PROFANITY = re.compile(r"\b(cunts?|fuck\w*|shit\w*|nigg(?:er|a)s?|faggots?|bitch(?:es)?|whores?|sluts?|pussy|pussies)\b", re.I)
 
 
+def strip_reasoning(text):
+    """Keep each action's final line and the game's own messages; drop model-call sections and the
+    executor's reasoning (in the action block and echoed as [Player] lines in observations)."""
+    out, sec, in_block, block = [], "", False, []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            sec = line
+            if not sec.startswith("## model call"):
+                out.append(line)
+            continue
+        if sec.startswith("## model call"):
+            continue
+        if line.startswith("```"):
+            if not in_block:
+                in_block, block = True, []
+            else:
+                in_block = False
+                if sec.startswith("## action") and not any(o == "**observation:**" for o in out[-3:]):
+                    last = [b for b in block if b.strip()]
+                    block = last[-1:] if last else []
+                else:
+                    kept, skip = [], False
+                    for b in block:
+                        if b.startswith("[Player]"):
+                            skip = True
+                            continue
+                        if b.startswith("[GAME]"):
+                            skip = False
+                        if not skip:
+                            kept.append(b)
+                    block = kept
+                out.extend(["```"] + block + ["```"])
+            continue
+        if in_block:
+            block.append(line)
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
 class StopBeforeEdit(Exception):
     pass
 
@@ -53,9 +93,12 @@ def main():
     ap.add_argument("--withhold-profane", action="store_true",
                     help="replace a whole probe trace that contains profanity by a one-line note (masking alone "
                          "still let the proposer reconstruct the word and trip the filter)")
+    ap.add_argument("--strip-reasoning", action="store_true",
+                    help="in traces shown to the proposer keep only actions and game feedback: drop the executor's "
+                         "reasoning (long word enumerations in it tripped the API output filter)")
     ap.add_argument("--theta", default="", help="theta folder to start from (default: r<round-1>)")
     a = ap.parse_args()
-    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "") + ("_mask" if a.mask_profanity else "") + ("_withhold" if a.withhold_profane else "")
+    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "") + ("_mask" if a.mask_profanity else "") + ("_withhold" if a.withhold_profane else "") + ("_strip" if a.strip_reasoning else "")
     L.setup(a)
     D.GROUPS = L.GROUPS
     g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / (a.theta or f"r{a.round - 1}"))
@@ -66,13 +109,16 @@ def main():
     rdir = L.RUNS / a.run / f"round{a.round}"
     inner = L.Inner0(a, rdir, g)
 
-    if a.mask_profanity or a.withhold_profane:
+    if a.mask_profanity or a.withhold_profane or a.strip_reasoning:
         orig_play = inner.play
 
         def play(tag, code, items):
             dest = orig_play(tag, code, items)
             for tr in Path(dest).glob("*/trace.md"):
                 t = tr.read_text()
+                if a.strip_reasoning:
+                    t = strip_reasoning(t)
+                    tr.write_text(t)
                 if a.withhold_profane and PROFANITY.search(t):
                     tr.write_text("(This episode's trace is withheld: it contained text that the API output filter "
                                   "blocks.)\n")

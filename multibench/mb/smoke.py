@@ -26,11 +26,13 @@ from mb.core import SPLITS
 
 
 def stub_responder(messages, temperature=0.7, max_tokens=None):
+    if "agreement:" in messages[-1]["content"]:        # clembench's Wordle critic: its own reply format
+        return "explanation: stub\nagreement: yes"
     return "No"
 
 
 def oracle_episode(env, garbage=True):
-    if garbage and not env.done:
+    if garbage and not env.done and not getattr(env, "invalid_ends_episode", False):
         env.act("xyzzy garble")
     while not env.done:
         a = env._oracle_next()

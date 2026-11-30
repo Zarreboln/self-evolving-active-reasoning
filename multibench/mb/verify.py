@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import random
+import re
 import string
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -85,6 +86,16 @@ def random_action(env, rng):
             return "test: " + (", ".join(rng.sample(env._objs, rng.randint(1, env._n))))
         return (f"answer: blickets = {', '.join(rng.sample(env._objs, rng.randint(1, env._n)))}; "
                 f"rule = {rng.choice(['conjunctive', 'disjunctive'])}")
+    if b == "questbench":
+        if env.subtask in ("gsm", "gsme"):
+            return f"Choice: {rng.randrange(len(re.findall(r'(?m)^[0-9]+[.] ', env.instructions)))}"
+        if env.subtask == "logic":
+            words = re.findall(r"Alice is (?:not )?([\w-]+)[.,]", env.instructions)
+            return f"Question: Is Alice {rng.choice(words)}?"
+        return f"Answer: {rng.randrange(len(env._facts))}"
+    if b in ("clemwordle", "clemwordle_critic"):
+        from mb.benches.clemwordle import _game
+        return f"explanation: random\nguess: {rng.choice(sorted(_game()[1]['official_words_list']))}"
     raise ValueError(f"no random player for {b}")
 
 
@@ -102,6 +113,8 @@ def secrets(env):
     if b in ("wordle", "twentyq", "hangman"):
         s = env._instance if b != "hangman" else env._env.state.game_state["target_word"]
         return [s.lower()]
+    if b in ("clemwordle", "clemwordle_critic"):
+        return [env._target]
     if b == "mastermind":
         return [" ".join(map(str, env._env.state.game_state["secret_code"]))]
     if b == "circuit":
@@ -280,7 +293,57 @@ def partial_cases(name):
             out.append((f"{sub2} {bad} -> {'NaN + eval_error' if bad == 'shape' else 'worst/large raw'}",
                         check(e.raw_score) and (bad != "shape" or (math.isnan(e.score()) and e.eval_error)),
                         (e.raw_score, e.eval_error)))
-    elif name in ("babyai", "alfworld", "sciworld"):
+    elif name in ("clemwordle", "clemwordle_critic"):
+        from mb.benches.clemwordle import _game
+        allowed = sorted(_game()[1]["official_words_list"])
+        sub2 = "withcritic" if name == "clemwordle_critic" else "plain"
+        e = b.make(sub2, inst, stub_responder)
+        wrong = [x for x in allowed if x != e._target][:6]
+        for x in wrong:
+            for _ in range(2 if sub2 == "withcritic" else 1):      # the critic variant: guess, then commit
+                if not e.done:
+                    e.act(f"explanation: x\nguess: {x}")
+        out.append(("six wrong guesses -> loss, 0", e.done and e.outcome == "failure" and e.score() == 0.0, e.result()))
+        e = b.make(sub2, inst, stub_responder)
+        e.act("I think the word is crane")
+        out.append(("reply not starting with explanation: -> abort, score 0, bench_score NaN",
+                    e.done and e.outcome == "aborted" and e.score() == 0.0 and math.isnan(e.bench_score()), e.result()))
+        e = b.make(sub2, inst, stub_responder)
+        for _ in range(6):
+            if not e.done:
+                e.act("explanation: x\nguess: zzzzz")
+        out.append(("unknown 5-letter word: 5 re-prompts, the 6th aborts", e.done and e.steps == 6 and e.outcome == "aborted", e.result()))
+        for sub3, exp in ((("plain", 0.5), ("withclue", 0.25)) if name == "clemwordle" else (("withcritic", 0.25),)):
+            e = b.make(sub3, inst, stub_responder)
+            for x in wrong[:3]:
+                e.act(f"explanation: x\nguess: {x}")
+                if sub3 == "withcritic":
+                    e.act(f"explanation: x\nguess: {x}")
+            e.act(f"explanation: x\nguess: {e._target}")
+            if sub3 == "withcritic" and not e.done:
+                e.act(f"explanation: x\nguess: {e._target}")
+            out.append((f"{sub3}: win at guess 4 -> {exp}", e.success() and _close(e.score(), exp), e.result()))
+    elif name == "questbench":
+        for sub2 in b.subtasks:
+            e = b.make(sub2, b.instances(sub2, "search", limit=1)[0])
+            for _ in range(7):
+                if not e.done:
+                    e.act("I would like to ask something")
+            out.append((f"{sub2}: 7 unparsable replies -> 6 re-prompts, then 0", e.done and e.steps == 7 and e.score() == 0.0, e.result()))
+    elif name == "twx_mapreader":
+        e = mk()
+        plan = e._oracle_plan()
+        for a in plan[:-1]:
+            e.act(a)
+        while not e.done:
+            e.act("inventory")
+        out.append(("coin taken, never put in the box -> 0.5", _close(e.score(), 0.5) and not e.success(), e.result()))
+    elif name == "twx_sorting":
+        e = mk()
+        plan = e._oracle_plan()
+        e.act(plan[2]); e.act(plan[3])                 # the second-smallest object first
+        out.append(("wrong order -> game over, 0", e.done and e.score() == 0.0 and not e.success(), e.result()))
+    if name.startswith("twx_") or name in ("babyai", "alfworld", "sciworld"):
         e = mk()
         while not e.done:
             e.act("do a backflip")

@@ -43,11 +43,12 @@ def main():
     ap.add_argument("--copy-note", action="store_true",
                     help="add an infrastructure note to the compose prompt: copy large data with shell commands "
                          "instead of writing it out (works around the API output filter on long verbatim lists)")
+    ap.add_argument("--theta", default="", help="theta folder to start from (default: r<round-1>)")
     a = ap.parse_args()
-    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "")
+    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "")
     L.setup(a)
     D.GROUPS = L.GROUPS
-    g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / f"r{a.round - 1}")
+    g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / (a.theta or f"r{a.round - 1}"))
     L.with_docs(books)
     if a.copy_note:
         L.S.TASK_COMPOSE += COPY_NOTE

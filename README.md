@@ -6,7 +6,8 @@ The code around a frozen language model (its harness: prompts, how the history i
 tools) can be improved automatically, but existing methods search a new harness for every task, or share
 either a whole harness or only text lessons across tasks. Tasks usually overlap only in part. This project
 meta-learns **reusable harness components**: pieces of executable code, each with a card saying when to
-use it, kept in a soft hierarchy at the level where tasks overlap. It asks three questions:
+use it, organised by how widely tasks share them. We call the method **ReCo** (reusable components).
+It asks three questions:
 
 1. **What to keep**: which parts of earlier harnesses are worth keeping, and at what level.
 2. **How to compose**: how a new task, including one from a benchmark not seen before, builds its first

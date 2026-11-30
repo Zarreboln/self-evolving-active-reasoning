@@ -4,7 +4,7 @@
 
 **Our inner loop on a test task.** The problems are split once into five fixed problem sets, A to E, of about 10 problems each, so one problem is about 0.1. The harness built from θ plays set A; before each later set Opus may edit the code, and the new version plays that set at once. A version that the cluster's check rejects (e.g. for hard-coding answers) is replaced by the last accepted version.
 
-**Notation.** θ = what meta-learning produces (shared code parts, the structure tree, the start guide, the edit guide). r0 = empty θ (no meta-learning); r4 = θ after 4 rounds of meta-training.
+**Notation.** θ = what meta-learning produces (shared components, the structure tree, the start guide, the edit guide). r0 = empty θ (no meta-learning); r4 = θ after 4 rounds of meta-training.
 
 ## Table 1. All methods on the 7 test tasks
 

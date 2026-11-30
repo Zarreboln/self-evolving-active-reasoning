@@ -1,7 +1,7 @@
 # What meta-learning evolved, round by round (experiment B, run mz2)
 
 θ starts empty. After each round, one Opus session reads how the 7 development tasks went and rewrites θ:
-the shared code parts with their cards, the structure tree, the start guide (how a new task builds its
+the shared components (code, each with a card), the structure tree, the start guide (how a new task builds its
 first harness) and the edit guide (how a task changes its code while playing). This page lists what each
 round added or changed, with the evidence the outer loop cited. Task-specific results are in
 [results_main.md](results_main.md).
@@ -99,7 +99,7 @@ Seven answer words seen in this round's traces were removed to avoid leaks. In t
 
 ## Overall
 
-Rounds 1–2 learned structure-level knowledge: shared code parts, deciding in code, generalising over the
+Rounds 1–2 learned structure-level knowledge: shared components, deciding in code, generalising over the
 instruction, and not breaking working code. Rounds 3–4 mostly refined task-specific recipes, above all
 DC's. The one substantial code improvement in those rounds is the round-4 letter-feedback solver, which
 is directly relevant to the Wordle hard5 test task.

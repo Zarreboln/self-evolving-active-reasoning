@@ -1,26 +1,29 @@
-# Soft Hierarchies for Sharing Harnesses Across Tasks
+# Meta-Learning Reusable Harness Components for Fast Adaptation to New Tasks
 
 **Zining Liu** — Massachusetts Institute of Technology
 
 The code around a frozen language model (its harness: prompts, how the history is kept, control flow,
-tools) can be improved automatically. When existing methods share a harness across several tasks, the
-scope of sharing is fixed by hand: either one harness for all tasks, or one per benchmark, a hard
-hierarchy. This project learns a **soft hierarchy** instead: the data decides **which parts of a harness
-are shared between which tasks**, and a task can belong to several groups to different degrees, so that a
-new task, including one from a benchmark not seen before, adapts faster, at lower cost, and with less
-overfitting.
+tools) can be improved automatically, but existing methods search a new harness for every task, or share
+either a whole harness or only text lessons across tasks. Tasks usually overlap only in part. This project
+meta-learns **reusable harness components**: pieces of executable code, each with a card saying when to
+use it, kept in a soft hierarchy at the level where tasks overlap. It asks three questions:
+
+1. **What to keep**: which parts of earlier harnesses are worth keeping, and at what level.
+2. **How to compose**: how a new task, including one from a benchmark not seen before, builds its first
+   harness from these components.
+3. **How to adapt**: how the composed harness is edited while the new task is played.
+
+The executor (Qwen3.5-9B) is frozen and nothing is trained; Claude Opus 5.5 writes the code.
 
 ## Status
 
+- **Main results** (7 new tasks, all methods, cost): [notes/results_main.md](notes/results_main.md).
+- **What meta-learning learned, round by round**: [notes/theta_evolution.md](notes/theta_evolution.md).
 - **Official default baselines**: every task is run with its own benchmark's default agent, unchanged.
   Results: [docs/official_baselines.md](docs/official_baselines.md).
-- **Baseline methods** (in progress): Meta-Harness (one harness per benchmark, and one harness for all
-  tasks), Harness², ACE, and Learning Meta-Skills, each run from its released code.
+- **Baseline methods**: Meta-Harness (one harness per benchmark, and one harness for all tasks),
+  Harness² and Learning Meta-Skills, each run from its released code.
 - **Experiment design** (tasks, phases, budgets, compared methods, rules): [notes/exp_b_design.md](notes/exp_b_design.md).
-- **Our method** (in progress): the harness is split into a fixed set of component types; each task has
-  a continuous weight on each component, which decides which components it uses and how credit for a
-  change is shared; evolution and sharing alternate. Formulas and their sources:
-  [notes/method_formulas.md](notes/method_formulas.md).
 
 ## Layout
 

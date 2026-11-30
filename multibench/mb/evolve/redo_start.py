@@ -30,6 +30,10 @@ you type: very long verbatim output can be blocked by the API and end the sessio
 """
 
 
+import re
+PROFANITY = re.compile(r"\b(cunts?|fuck\w*|shit\w*|nigg(?:er|a)s?|faggots?|bitch(?:es)?|whores?|sluts?|pussy|pussies)\b", re.I)
+
+
 class StopBeforeEdit(Exception):
     pass
 
@@ -43,9 +47,12 @@ def main():
     ap.add_argument("--copy-note", action="store_true",
                     help="add an infrastructure note to the compose prompt: copy large data with shell commands "
                          "instead of writing it out (works around the API output filter on long verbatim lists)")
+    ap.add_argument("--mask-profanity", action="store_true",
+                    help="mask profanity in the traces shown to the proposer (a word the executor itself wrote "
+                         "in its reasoning tripped the API output filter)")
     ap.add_argument("--theta", default="", help="theta folder to start from (default: r<round-1>)")
     a = ap.parse_args()
-    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "")
+    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "") + ("_mask" if a.mask_profanity else "")
     L.setup(a)
     D.GROUPS = L.GROUPS
     g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / (a.theta or f"r{a.round - 1}"))
@@ -55,6 +62,19 @@ def main():
     L.S.NO_TRANSFER = not (g["nodes"] or g["leaves"])
     rdir = L.RUNS / a.run / f"round{a.round}"
     inner = L.Inner0(a, rdir, g)
+
+    if a.mask_profanity:
+        orig_play = inner.play
+
+        def play(tag, code, items):
+            dest = orig_play(tag, code, items)
+            for tr in Path(dest).glob("*/trace.md"):
+                t = tr.read_text()
+                m = PROFANITY.sub(lambda x: x.group(0)[0] + "*" * (len(x.group(0)) - 1), t)
+                if m != t:
+                    tr.write_text(m)
+            return dest
+        inner.play = play
 
     def stop(*_args, **_kw):
         raise StopBeforeEdit

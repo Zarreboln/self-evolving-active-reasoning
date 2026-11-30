@@ -1,0 +1,69 @@
+"""Redo the start (compose + group 1) of development tasks whose compose session failed in one round.
+
+In mz2 round 4 two compose sessions failed for reasons outside the method (a container-name clash and
+an API content filter), so those tasks started from the plain agent. This reruns, for those tasks only,
+what the round should have done: compose from the same theta (leave one out) and play group 1 on the
+same problems. It stops before the first edit. Results go to a separate run folder; the original round
+is untouched.
+
+    python -m mb.evolve.redo_start --src mz2 --round 4 --tasks hangman:basic,wordle:basic7
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from mb.evolve import meta_learn as M
+from mb.evolve import meta_learn0 as L
+from mb.evolve import deploy3 as D
+
+
+class StopBeforeEdit(Exception):
+    pass
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", required=True)
+    ap.add_argument("--round", type=int, required=True)
+    ap.add_argument("--tasks", required=True)
+    ap.add_argument("--remote", default=f"mailbox:{Path.home() / 'evo_b_mailbox'}")
+    a = ap.parse_args()
+    a.run = f"{a.src}_r{a.round}start"
+    L.setup(a)
+    D.GROUPS = L.GROUPS
+    g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / f"r{a.round - 1}")
+    L.with_docs(books)
+    L.S.NO_TRANSFER = not (g["nodes"] or g["leaves"])
+    rdir = L.RUNS / a.run / f"round{a.round}"
+    inner = L.Inner0(a, rdir, g)
+
+    def stop(*_args, **_kw):
+        raise StopBeforeEdit
+    inner.test_edit = stop                       # group 1 only: no edits
+
+    out = {}
+    for k, t in enumerate(inner.tasks, 1):
+        try:
+            inner.run_task(k, t, M.leave_one_out(inner.g0, t), json.loads(json.dumps(L.EMPTY_META)))
+        except StopBeforeEdit:
+            pass
+        used = inner.done(f"T{k}_compose_used") or {}
+        plays = [json.loads(l) for l in (rdir / "private" / "plays.jsonl").read_text().splitlines()]
+        p = next(x for x in plays if x["tag"].startswith(f"T{k}_g1_"))
+        res = json.loads((inner.box.repo / "play_results" / p["key"] / "private.json").read_text())
+        bench, sub = p["cell"].split(":", 1)
+        eps = res.get("per_episode") or {}
+        sc = [eps.get(hashlib.md5(f"{bench}/{sub}/{i}".encode()).hexdigest()[:10], {}).get("score")
+              for i in p["instances"]]
+        sc = [0.0 if "rejected" in res else s for s in sc if isinstance(s, (int, float)) or "rejected" in res]
+        out[t] = {"compose": used.get("outcome"), "g1_key": p["key"], "g1_problems": len(p["instances"]),
+                  "g1_mean": round(sum(sc) / len(sc), 4) if sc else None}
+        print(t, out[t], flush=True)
+    (L.RUNS / a.run / "g1_scores.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()

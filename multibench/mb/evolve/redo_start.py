@@ -20,6 +20,16 @@ from mb.evolve import meta_learn0 as L
 from mb.evolve import deploy3 as D
 
 
+COPY_NOTE = """
+
+## Infrastructure note (not part of the learned playbook)
+
+Copy large data, such as an embedded word list, with shell commands (cp, or a short Python script that
+reads one file and writes another). Never write long verbatim lists out in your own reply or in a file
+you type: very long verbatim output can be blocked by the API and end the session with nothing built.
+"""
+
+
 class StopBeforeEdit(Exception):
     pass
 
@@ -30,12 +40,17 @@ def main():
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--tasks", required=True)
     ap.add_argument("--remote", default=f"mailbox:{Path.home() / 'evo_b_mailbox'}")
+    ap.add_argument("--copy-note", action="store_true",
+                    help="add an infrastructure note to the compose prompt: copy large data with shell commands "
+                         "instead of writing it out (works around the API output filter on long verbatim lists)")
     a = ap.parse_args()
-    a.run = f"{a.src}_r{a.round}start"
+    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "")
     L.setup(a)
     D.GROUPS = L.GROUPS
     g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / f"r{a.round - 1}")
     L.with_docs(books)
+    if a.copy_note:
+        L.S.TASK_COMPOSE += COPY_NOTE
     L.S.NO_TRANSFER = not (g["nodes"] or g["leaves"])
     rdir = L.RUNS / a.run / f"round{a.round}"
     inner = L.Inner0(a, rdir, g)

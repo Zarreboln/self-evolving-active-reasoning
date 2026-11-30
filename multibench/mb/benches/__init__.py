@@ -1,4 +1,4 @@
-"""The suite: one uniform handle per bench, imported lazily (ScienceWorld and ALFWorld are heavy).
+"""The suite: one uniform handle per bench, imported lazily (ScienceWorld, ALFWorld, WebShop and DBBench are heavy).
 
     from mb.benches import get
     b = get("alfworld")
@@ -16,7 +16,7 @@ BENCHES = ["wordle", "twentyq", "gn", "dc", "sp",
            "circuit", "movierec", "boxinggym", "blicket",
            "babyai", "alfworld", "sciworld",
            "twx_coin", "twx_mapreader", "twx_twc", "twx_cooking", "twx_arithmetic", "twx_sorting",
-           "questbench", "clemwordle", "clemwordle_critic"]
+           "questbench", "clemwordle", "clemwordle_critic", "dbbench"]
 _AR = {"gn", "dc", "sp"}
 _TA = {"mastermind", "hangman", "minesweeper", "guessnumber", "guesswho"}
 _MTP = {"circuit", "movierec"}

@@ -33,6 +33,21 @@ K_COPIES = 3
 # ------------------------------------------------------------------ random players (test-only)
 def random_action(env, rng):
     b = env.bench
+    if b == "webshop":
+        clk = [c for c in env._avail["clickables"] if c != "search"]
+        if env._avail["has_search_bar"] and (not clk or rng.random() < 0.5):
+            words = re.findall(r"[a-z]+", env.instructions.split("Instruction:")[-1].lower())[:40]
+            return "search[" + " ".join(rng.sample(words, min(3, len(words)))) + "]"
+        return f"click[{rng.choice(clk)}]"
+    if b == "dbbench":
+        t = env._e["table"] if isinstance(env._e["table"], dict) else env._e["table"][0]
+        cols = [c["name"] for c in t["table_info"]["columns"]]
+        if rng.random() < 0.85:
+            return rng.choice([f"execute_sql: SELECT * FROM `{t['table_name']}` LIMIT 3",
+                               f"execute_sql: SELECT COUNT(*) FROM `{t['table_name']}`",
+                               f"execute_sql: SELECT `{rng.choice(cols)}` FROM `{t['table_name']}`",
+                               "execute_sql: SELEC nothing FROM nowhere"])
+        return "commit_final_answer: " + json.dumps([rng.choice(["0", "1", "yes", cols[0]])])
     adm = env.admissible()
     if adm:
         return rng.choice(adm)
@@ -343,11 +358,33 @@ def partial_cases(name):
         plan = e._oracle_plan()
         e.act(plan[2]); e.act(plan[3])                 # the second-smallest object first
         out.append(("wrong order -> game over, 0", e.done and e.score() == 0.0 and not e.success(), e.result()))
-    if name.startswith("twx_") or name in ("babyai", "alfworld", "sciworld"):
+    if name.startswith("twx_") or name in ("babyai", "alfworld", "sciworld", "webshop", "dbbench"):
         e = mk()
         while not e.done:
             e.act("do a backflip")
         out.append(("only invalid actions -> 0", e.score() == 0.0 and not e.success(), e.result()))
+    if name == "dbbench":
+        bb = get("dbbench")
+        for sub2 in ("UPDATE", "INSERT"):
+            e = bb.make(sub2, bb.instances(sub2, "search", limit=1)[0])
+            e.act(e._oracle_plan()[0])                 # the gold statement
+            t = e._e["table"]
+            e.act(f"execute_sql: INSERT INTO `{t['table_name']}` (`{t['table_info']['columns'][0]['name']}`) VALUES ('zz extra')")
+            e.act("commit_final_answer: []")
+            out.append((f"{sub2}: gold statement plus a stray row -> 0", e.done and e.score() == 0.0, e.result()))
+        e = bb.make("counting", bb.instances("counting", "search", limit=1)[0])
+        e.act("commit_final_answer: " + json.dumps([str(x) + "9" for x in e._e["label"]]))
+        out.append(("counting: wrong number -> 0", e.done and e.score() == 0.0, e.result()))
+    if name == "webshop":
+        bw = get("webshop")
+        e = bw.make(sub, inst)
+        e.act("search[" + e._oracle_next()[len("search["):])   # the goal product's title
+        clk = [c for c in e._avail["clickables"] if c not in ("back to search", "next >", "< prev")]
+        if e._goal["asin"].lower() in clk:
+            clk.remove(e._goal["asin"].lower())
+        e.act(f"click[{clk[-1]}]")
+        e.act("click[buy now]")
+        out.append(("buying another product of the results -> reward < 1", e.done and e.score() < 1.0 and not e.success(), e.result()))
     return out
 
 

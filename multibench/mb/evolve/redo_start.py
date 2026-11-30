@@ -50,9 +50,12 @@ def main():
     ap.add_argument("--mask-profanity", action="store_true",
                     help="mask profanity in the traces shown to the proposer (a word the executor itself wrote "
                          "in its reasoning tripped the API output filter)")
+    ap.add_argument("--withhold-profane", action="store_true",
+                    help="replace a whole probe trace that contains profanity by a one-line note (masking alone "
+                         "still let the proposer reconstruct the word and trip the filter)")
     ap.add_argument("--theta", default="", help="theta folder to start from (default: r<round-1>)")
     a = ap.parse_args()
-    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "") + ("_mask" if a.mask_profanity else "")
+    a.run = f"{a.src}_r{a.round}start" + ("_copynote" if a.copy_note else "") + (f"_{a.theta}" if a.theta else "") + ("_mask" if a.mask_profanity else "") + ("_withhold" if a.withhold_profane else "")
     L.setup(a)
     D.GROUPS = L.GROUPS
     g, meta, books = M.load_theta(L.RUNS / a.src / "theta" / (a.theta or f"r{a.round - 1}"))
@@ -63,13 +66,17 @@ def main():
     rdir = L.RUNS / a.run / f"round{a.round}"
     inner = L.Inner0(a, rdir, g)
 
-    if a.mask_profanity:
+    if a.mask_profanity or a.withhold_profane:
         orig_play = inner.play
 
         def play(tag, code, items):
             dest = orig_play(tag, code, items)
             for tr in Path(dest).glob("*/trace.md"):
                 t = tr.read_text()
+                if a.withhold_profane and PROFANITY.search(t):
+                    tr.write_text("(This episode's trace is withheld: it contained text that the API output filter "
+                                  "blocks.)\n")
+                    continue
                 m = PROFANITY.sub(lambda x: x.group(0)[0] + "*" * (len(x.group(0)) - 1), t)
                 if m != t:
                     tr.write_text(m)

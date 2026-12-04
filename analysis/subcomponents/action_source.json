@@ -1,0 +1,128 @@
+{
+ "Mastermind": {
+  "r0": {
+   "episodes": 9,
+   "actions": 35,
+   "model_calls": 0,
+   "actions_with_model": 0,
+   "share_model": 0.0,
+   "calls_per_action": 0.0
+  },
+  "r4": {
+   "episodes": 9,
+   "actions": 34,
+   "model_calls": 0,
+   "actions_with_model": 0,
+   "share_model": 0.0,
+   "calls_per_action": 0.0
+  }
+ },
+ "ALFWorld pick & place": {
+  "r0": {
+   "episodes": 4,
+   "actions": 200,
+   "model_calls": 200,
+   "actions_with_model": 200,
+   "share_model": 1.0,
+   "calls_per_action": 1.0
+  },
+  "r4": {
+   "episodes": 4,
+   "actions": 19,
+   "model_calls": 0,
+   "actions_with_model": 0,
+   "share_model": 0.0,
+   "calls_per_action": 0.0
+  }
+ },
+ "20 Questions": {
+  "r0": {
+   "episodes": 9,
+   "actions": 172,
+   "model_calls": 171,
+   "actions_with_model": 171,
+   "share_model": 0.994,
+   "calls_per_action": 0.99
+  },
+  "r4": {
+   "episodes": 9,
+   "actions": 182,
+   "model_calls": 765,
+   "actions_with_model": 180,
+   "share_model": 0.989,
+   "calls_per_action": 4.2
+  }
+ },
+ "Minesweeper": {
+  "r0": {
+   "episodes": 9,
+   "actions": 125,
+   "model_calls": 2,
+   "actions_with_model": 2,
+   "share_model": 0.016,
+   "calls_per_action": 0.02
+  },
+  "r4": {
+   "episodes": 9,
+   "actions": 143,
+   "model_calls": 0,
+   "actions_with_model": 0,
+   "share_model": 0.0,
+   "calls_per_action": 0.0
+  }
+ },
+ "Wordle hard 5": {
+  "r0": {
+   "episodes": 9,
+   "actions": 47,
+   "model_calls": 74,
+   "actions_with_model": 37,
+   "share_model": 0.787,
+   "calls_per_action": 1.57
+  },
+  "r4": {
+   "episodes": 9,
+   "actions": 58,
+   "model_calls": 81,
+   "actions_with_model": 27,
+   "share_model": 0.466,
+   "calls_per_action": 1.4
+  }
+ },
+ "Hangman hard": {
+  "r0": {
+   "episodes": 9,
+   "actions": 92,
+   "model_calls": 71,
+   "actions_with_model": 71,
+   "share_model": 0.772,
+   "calls_per_action": 0.77
+  },
+  "r4": {
+   "episodes": 9,
+   "actions": 139,
+   "model_calls": 168,
+   "actions_with_model": 56,
+   "share_model": 0.403,
+   "calls_per_action": 1.21
+  }
+ },
+ "SciWorld grow plant": {
+  "r0": {
+   "episodes": 6,
+   "actions": 405,
+   "model_calls": 454,
+   "actions_with_model": 295,
+   "share_model": 0.728,
+   "calls_per_action": 1.12
+  },
+  "r4": {
+   "episodes": 6,
+   "actions": 465,
+   "model_calls": 484,
+   "actions_with_model": 274,
+   "share_model": 0.589,
+   "calls_per_action": 1.04
+  }
+ }
+}

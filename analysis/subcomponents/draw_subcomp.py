@@ -9,8 +9,8 @@ LETTER=["vocabulary","feedback parser","candidate filter","guess chooser","word 
 WORLD=["observation / goal parser","map and exploration","planner / procedure"]
 DCS=["question bank","evidence and verdict"]
 GROUPS=[("code_driven_loop","#0F7F73",[("loop skeleton","State tracking")]),
-        ("model_calls","#4C78A8",[("model-call helpers","Use the model safely")]),
-        ("letter_feedback_solver + Wordle / Hangman leaves","#C7820A",[("vocabulary","Vocabulary"),("feedback parser","Read feedback"),("candidate filter","Hypothesis elimination"),("guess chooser","Query selection"),("word proposer (model)","Model proposes, code checks")]),
+        ("model_calls (copies also in loop, leaves)","#4C78A8",[("model-call helpers","")]),
+        ("letter_feedback_solver (+ Wordle, Hangman leaves)","#C7820A",[("vocabulary","Vocabulary"),("feedback parser","Read feedback"),("candidate filter","Hypothesis elimination"),("guess chooser","Query selection"),("word proposer (model)","Model proposes, code checks")]),
         ("grid_nav_controller + SciWorld leaf","#9C755F",[("observation / goal parser","Action grounding"),("map and exploration","Spatial navigation"),("planner / procedure","Planning, procedures")]),
         ("DC leaf","#8E6BB8",[("question bank","Query selection (free text)"),("evidence and verdict","Social reasoning")])]
 DECL={"loop skeleton":"code_driven_loop","model-call helpers":"model_calls"}
@@ -23,10 +23,20 @@ def declared(task):
     if "grid_nav_controller" in u or g&{"task4","task5","task6"}: subs|=set(WORLD)
     if "task7" in g: subs|=set(DCS)
     return subs
+S2A={"loop skeleton":["State tracking"],"model-call helpers":["Model interface"],
+     "vocabulary":["Vocabulary"],"feedback parser":["State tracking"],"candidate filter":["Hypothesis elimination","Constraint deduction"],
+     "guess chooser":["Query selection"],"word proposer (model)":["Vocabulary"],
+     "observation / goal parser":["Action grounding"],"map and exploration":["Spatial navigation"],
+     "planner / procedure":["Multi-step planning","Everyday procedures"],
+     "question bank":["Query selection"],"evidence and verdict":["Social reasoning"]}
+AFAM=[("Not a task ability","#8A93A3",["Model interface"]),
+      ("Find a hidden answer","#4C78A8",["Hypothesis elimination","Constraint deduction","Query selection"]),
+      ("Know and interpret","#8E6BB8",["Vocabulary","Everyday procedures","Open-world knowledge","Social reasoning"]),
+      ("Act in a world","#C7820A",["State tracking","Action grounding","Spatial navigation","Multi-step planning"])]
 INK="#1F2633"; GR="#5B6474"; RED="#C2453D"
 o=[];E=[]
 def t(x,y,s,fs=19,w=600,c=INK,a="middle"): o.append(f'<text x="{x}" y="{y}" font-size="{fs}" font-weight="{w}" fill="{c}" text-anchor="{a}" stroke="#FFFFFF" stroke-width="5" paint-order="stroke">{s}</text>')
-TX=420; SX=1050; SW=300
+TX=420; SX=1030; SW=300; AX=1560; AW=270
 sy={}; scol={}; y=200; gbox=[]
 for g,col,subs in GROUPS:
     y0=y
@@ -44,13 +54,32 @@ for task in ORDER:
         E.append(f'<path d="M{x1},{y1} C{(x1+x2)/2},{y1} {(x1+x2)/2},{y2} {x2},{y2}" fill="none" {st}/>')
 o+=E
 for g,col,y0,y1,subs in gbox:
-    o.append(f'<rect x="{SX-SW/2-20}" y="{y0-58}" width="{SW+400}" height="{y1-y0+90}" rx="14" fill="{col}" fill-opacity="0.06" stroke="{col}" stroke-opacity="0.4" stroke-width="1.6"/>')
-    t(SX-SW/2-4,y0-32,g,17,700,col,"start")
+    o.append(f'<rect x="{SX-SW/2-40}" y="{y0-58}" width="{SW+80}" height="{y1-y0+90}" rx="14" fill="{col}" fill-opacity="0.06" stroke="{col}" stroke-opacity="0.4" stroke-width="1.6"/>')
+    t(SX,y0-32,g,16,700,col)
     for s,ab in subs:
         yy=sy[s]
         o.append(f'<rect x="{SX-SW/2}" y="{yy-19}" width="{SW}" height="38" rx="19" fill="#FFFFFF" stroke="{col}" stroke-width="2.4"/>')
         t(SX,yy+7,s,18,700,INK)
-        t(SX+SW/2+24,yy+7,ab,17,600,GR,"start")
+ay={}; acol={}; n=sum(len(a) for _,_,a in AFAM); top=200; bot=max(sy.values())
+gap=46; step=(bot-top-gap*(len(AFAM)-1))/(n-1); yy=top; abox=[]
+for fam,col,abl in AFAM:
+    y0=yy
+    for a in abl: ay[a]=yy; acol[a]=col; yy+=step
+    abox.append((fam,col,y0,yy-step)); yy+=gap
+A=[]
+for sub,abl in S2A.items():
+    for a in abl:
+        x1,y1,x2,y2=SX+SW/2,sy[sub],AX-AW/2,ay[a]
+        A.append(f'<path d="M{x1},{y1} C{(x1+x2)/2},{y1} {(x1+x2)/2},{y2} {x2},{y2}" fill="none" stroke="{acol[a]}" stroke-width="2.6" stroke-opacity="0.55"/>')
+o[:0]=A
+for fam,col,y0,y1 in abox:
+    o.append(f'<rect x="{AX-AW/2-16}" y="{y0-44}" width="{AW+32}" height="{y1-y0+70}" rx="12" fill="{col}" fill-opacity="0.07" stroke="{col}" stroke-opacity="0.4" stroke-width="1.5"/>')
+    t(AX,y0-24,fam,15,700,col)
+for a,y_ in ay.items():
+    red=a=="Open-world knowledge"
+    o.append(f'<rect x="{AX-AW/2}" y="{y_-17}" width="{AW}" height="34" rx="17" fill="{"#FFF5F3" if red else "#FFFFFF"}" stroke="{RED if red else acol[a]}" stroke-width="2.2" {'stroke-dasharray="7 5"' if red else ""}/>')
+    t(AX,y_+6,a,16,700,RED if red else INK)
+    if red: t(AX-AW/2-14,y_+6,"no sub-component",15,700,RED,"end")
 for task in ORDER:
     yy=ty[task]; sc=SCORE[task]; low=sc<0.3; fr=R[task]["share_of_harness_lines_from_theta"]
     t(TX-190,yy+7,task.replace("&","&amp;"),20,700,INK,"end")
@@ -60,12 +89,13 @@ for task in ORDER:
     o.append(f'<rect x="{TX-92}" y="{yy-12}" width="{90*fr}" height="24" rx="4" fill="#8A93A3"/>')
     t(TX-47,yy+6,f"{fr:.0%}",15,700,INK)
     o.append(f'<circle cx="{TX+14}" cy="{yy}" r="7" fill="{GR}"/>')
-t(TX-141,140,"start",16,600,GR); t(TX-141,160,"score",16,600,GR); t(TX-47,140,"code copied",16,600,GR); t(TX-47,160,"from θ",16,600,GR)
-t(SX,130,"Sub-component",22,700); t(SX,154,"inside each θ component",16,600,GR); t(SX+SW/2+24,130,"Ability it gives",20,700,INK,"start")
+t(TX-141,128,"start",16,600,GR); t(TX-141,148,"score*",16,600,GR); t(TX-47,128,"code copied",16,600,GR); t(TX-47,148,"from θ",16,600,GR)
+t(SX,108,"Sub-component",22,700); t(SX,132,"grouped by θ component",16,600,GR); t(AX,108,"Ability it provides",22,700); t(AX,132,"same abilities as the task taxonomy",16,600,GR)
 t(60,50,"Which parts of θ each new task reused: copied as code, or only followed as a pattern",25,700,INK,"start")
 yl=y-10
-for k,(lab,st) in enumerate([("≥ 50% of the sub-component copied",f'stroke="{GR}" stroke-width="7" stroke-opacity="0.75"'),("15–50% copied",f'stroke="{GR}" stroke-width="3.5"'),("named by compose, &lt; 15% copied (followed as a pattern)",'stroke="#8A93A3" stroke-width="2" stroke-dasharray="6 6"')]):
+for k,(lab,st) in enumerate([("≥ 50% of the sub-component copied",f'stroke="{GR}" stroke-width="7" stroke-opacity="0.75"'),("15–50% copied",f'stroke="{GR}" stroke-width="3.5"'),("listed by compose as a source, &lt; 15% copied",'stroke="#8A93A3" stroke-width="2" stroke-dasharray="6 6"')]):
     x=60+k*430; o.append(f'<line x1="{x}" y1="{yl}" x2="{x+60}" y2="{yl}" {st}/>'); t(x+72,yl+6,lab,16,600,INK,"start")
-t(60,yl+44,"Copying happens only where the new task matches a dev task (Wordle, Hangman, grow plant); other tasks reuse the loop and solver idea and write new code. grid_nav_controller is not used by any new task.",16,500,GR,"start")
-W=1820; H=yl+70
+t(60,yl+70,"* first episodes of each new task, our method, no edit.",15,500,GR,"start")
+t(60,yl+44,"Code is copied only where a new task matches a dev task (Wordle, Hangman; grow plant shares SciWorld with the conductivity task); the other tasks follow the loop and write new code. No new task lists grid_nav_controller.",16,500,GR,"start")
+W=1760; H=yl+96
 open("subcomp_flow.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#FFFFFF"/>'+"".join(o)+'</svg>')

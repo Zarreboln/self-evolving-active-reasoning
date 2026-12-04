@@ -1,0 +1,226 @@
+{
+ "Mastermind": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 0.007489514679448772,
+   "feedback parser": 0.0,
+   "candidate filter": 0.0,
+   "guess chooser": 0.075,
+   "word proposer (model)": 0.0,
+   "model-call helpers": 0.023529411764705882,
+   "loop skeleton": 0.09803921568627451,
+   "observation / goal parser": 0.0,
+   "map and exploration": 0.0,
+   "planner / procedure": 0.0,
+   "question bank": 0.0,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Wordle 5 leaf",
+   "feedback parser": "letter_feedback_solver",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "Wordle 7 leaf",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "model_calls",
+   "loop skeleton": "code_driven_loop",
+   "observation / goal parser": "grid_nav_controller",
+   "map and exploration": "grid_nav_controller",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.09183673469387756,
+  "harness_lines": 98
+ },
+ "ALFWorld pick & place": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 0.0170760934691432,
+   "feedback parser": 0.0,
+   "candidate filter": 0.0,
+   "guess chooser": 0.0,
+   "word proposer (model)": 0.0,
+   "model-call helpers": 0.3333333333333333,
+   "loop skeleton": 0.041666666666666664,
+   "observation / goal parser": 0.07142857142857142,
+   "map and exploration": 0.01764705882352941,
+   "planner / procedure": 0.0,
+   "question bank": 0.0,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Wordle 5 leaf",
+   "feedback parser": "letter_feedback_solver",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "letter_feedback_solver",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "code_driven_loop",
+   "loop skeleton": "BabyAI GoTo leaf",
+   "observation / goal parser": "SciWorld leaf",
+   "map and exploration": "SciWorld leaf",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.05245901639344262,
+  "harness_lines": 305
+ },
+ "20 Questions": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 0.015278609946075494,
+   "feedback parser": 0.0,
+   "candidate filter": 0.0,
+   "guess chooser": 0.0,
+   "word proposer (model)": 0.0,
+   "model-call helpers": 0.047619047619047616,
+   "loop skeleton": 0.08,
+   "observation / goal parser": 0.0,
+   "map and exploration": 0.0,
+   "planner / procedure": 0.0,
+   "question bank": 0.008849557522123894,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Wordle 5 leaf",
+   "feedback parser": "letter_feedback_solver",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "letter_feedback_solver",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "DC leaf",
+   "loop skeleton": "Wordle 5 leaf",
+   "observation / goal parser": "grid_nav_controller",
+   "map and exploration": "grid_nav_controller",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.0330188679245283,
+  "harness_lines": 212
+ },
+ "Minesweeper": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 0.008687837028160575,
+   "feedback parser": 0.06666666666666667,
+   "candidate filter": 0.0,
+   "guess chooser": 0.0,
+   "word proposer (model)": 0.0,
+   "model-call helpers": 0.011764705882352941,
+   "loop skeleton": 0.0975609756097561,
+   "observation / goal parser": 0.0,
+   "map and exploration": 0.0,
+   "planner / procedure": 0.0,
+   "question bank": 0.0,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Wordle 5 leaf",
+   "feedback parser": "Hangman leaf",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "letter_feedback_solver",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "model_calls",
+   "loop skeleton": "Hangman leaf",
+   "observation / goal parser": "grid_nav_controller",
+   "map and exploration": "grid_nav_controller",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.036585365853658534,
+  "harness_lines": 164
+ },
+ "Wordle hard 5": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 1.0,
+   "feedback parser": 1.0,
+   "candidate filter": 1.0,
+   "guess chooser": 1.0,
+   "word proposer (model)": 1.0,
+   "model-call helpers": 1.0,
+   "loop skeleton": 1.0,
+   "observation / goal parser": 0.0,
+   "map and exploration": 0.0,
+   "planner / procedure": 0.0,
+   "question bank": 0.008849557522123894,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "letter_feedback_solver",
+   "feedback parser": "letter_feedback_solver",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "letter_feedback_solver",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "letter_feedback_solver",
+   "loop skeleton": "letter_feedback_solver",
+   "observation / goal parser": "grid_nav_controller",
+   "map and exploration": "grid_nav_controller",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.872852233676976,
+  "harness_lines": 291
+ },
+ "Hangman hard": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 1.0,
+   "feedback parser": 0.9666666666666667,
+   "candidate filter": 1.0,
+   "guess chooser": 1.0,
+   "word proposer (model)": 1.0,
+   "model-call helpers": 1.0,
+   "loop skeleton": 1.0,
+   "observation / goal parser": 0.0,
+   "map and exploration": 0.0,
+   "planner / procedure": 0.0,
+   "question bank": 0.0,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Wordle 5 leaf",
+   "feedback parser": "Hangman leaf",
+   "candidate filter": "Hangman leaf",
+   "guess chooser": "Hangman leaf",
+   "word proposer (model)": "Hangman leaf",
+   "model-call helpers": "Hangman leaf",
+   "loop skeleton": "Hangman leaf",
+   "observation / goal parser": "grid_nav_controller",
+   "map and exploration": "grid_nav_controller",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.8417508417508418,
+  "harness_lines": 297
+ },
+ "SciWorld grow plant": {
+  "share_of_subcomponent_reused": {
+   "vocabulary": 0.01286112519006589,
+   "feedback parser": 0.0,
+   "candidate filter": 0.0,
+   "guess chooser": 0.0,
+   "word proposer (model)": 0.0,
+   "model-call helpers": 0.9230769230769231,
+   "loop skeleton": 0.041666666666666664,
+   "observation / goal parser": 0.21428571428571427,
+   "map and exploration": 0.49411764705882355,
+   "planner / procedure": 0.0,
+   "question bank": 0.0,
+   "evidence and verdict": 0.0
+  },
+  "from_source": {
+   "vocabulary": "Hangman leaf",
+   "feedback parser": "letter_feedback_solver",
+   "candidate filter": "letter_feedback_solver",
+   "guess chooser": "letter_feedback_solver",
+   "word proposer (model)": "letter_feedback_solver",
+   "model-call helpers": "SciWorld leaf",
+   "loop skeleton": "BabyAI GoTo leaf",
+   "observation / goal parser": "SciWorld leaf",
+   "map and exploration": "SciWorld leaf",
+   "planner / procedure": "grid_nav_controller",
+   "question bank": "DC leaf",
+   "evidence and verdict": "DC leaf"
+  },
+  "share_of_harness_lines_from_theta": 0.5059760956175299,
+  "harness_lines": 251
+ }
+}

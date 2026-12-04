@@ -1,0 +1,466 @@
+{
+ "tasks": {
+  "Mastermind": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 0,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 0,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 0,
+    "adapted": 0
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 0,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 0,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 0,
+    "adapted": 0
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 0,
+    "adapted": 0
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "ALFWorld pick & place": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 0,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 0,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 0,
+    "adapted": 0
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 0,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 0,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 18,
+    "adapted": 57
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 2,
+    "adapted": 17
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "20 Questions": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 0,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 0,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 0,
+    "adapted": 10
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 0,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 0,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 6,
+    "adapted": 42
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 0,
+    "adapted": 0
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "Minesweeper": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 0,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 0,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 0,
+    "adapted": 0
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 0,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 0,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 0,
+    "adapted": 0
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 0,
+    "adapted": 0
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "Wordle hard 5": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 2659,
+    "adapted": 9
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 106,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 158,
+    "adapted": 0
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 126,
+    "adapted": 29
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 301,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 28,
+    "adapted": 0
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 42,
+    "adapted": 32
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "Hangman hard": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 3018,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 43,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 22,
+    "adapted": 0
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 220,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 36,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 34,
+    "adapted": 10
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 69,
+    "adapted": 2
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 0,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 0,
+    "adapted": 0
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 0
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  },
+  "SciWorld grow plant": {
+   "vocabulary": {
+    "lines": 3087,
+    "copied": 0,
+    "adapted": 0
+   },
+   "feedback parser": {
+    "lines": 174,
+    "copied": 0,
+    "adapted": 0
+   },
+   "candidate filter": {
+    "lines": 200,
+    "copied": 0,
+    "adapted": 10
+   },
+   "guess chooser": {
+    "lines": 424,
+    "copied": 0,
+    "adapted": 0
+   },
+   "word proposer (model)": {
+    "lines": 407,
+    "copied": 0,
+    "adapted": 0
+   },
+   "model-call helpers": {
+    "lines": 369,
+    "copied": 78,
+    "adapted": 100
+   },
+   "loop skeleton": {
+    "lines": 499,
+    "copied": 19,
+    "adapted": 0
+   },
+   "observation / goal parser": {
+    "lines": 304,
+    "copied": 2,
+    "adapted": 0
+   },
+   "map and exploration": {
+    "lines": 1014,
+    "copied": 17,
+    "adapted": 276
+   },
+   "planner / procedure": {
+    "lines": 878,
+    "copied": 0,
+    "adapted": 0
+   },
+   "question bank": {
+    "lines": 163,
+    "copied": 0,
+    "adapted": 15
+   },
+   "evidence and verdict": {
+    "lines": 150,
+    "copied": 0,
+    "adapted": 0
+   }
+  }
+ },
+ "parent": {
+  "vocabulary": "letter_feedback_solver",
+  "feedback parser": "letter_feedback_solver",
+  "candidate filter": "letter_feedback_solver",
+  "guess chooser": "letter_feedback_solver",
+  "word proposer (model)": "letter_feedback_solver",
+  "model-call helpers": "model_calls",
+  "loop skeleton": "code_driven_loop",
+  "observation / goal parser": "grid nav / SciWorld leaf",
+  "map and exploration": "grid nav / SciWorld leaf",
+  "planner / procedure": "grid nav / SciWorld leaf",
+  "question bank": "DC leaf",
+  "evidence and verdict": "DC leaf"
+ },
+ "sub": {
+  "vocabulary": "VOCAB VOCAB_TEXT EXTRA EXTRA_TEXT COMMON_TEXT MAIN_TEXT RARE_TEXT GENERAL_TEXT SHORT_TEXT load_vocab base_words inflections vocab_for seed_vocab plural_like wsplit extract_words",
+  "feedback parser": "read_rules parse_feedback rejected_words parse_rejected count_invalid guesses_left total_guesses parse_board read_state game_lines pattern_text steps_left",
+  "candidate filter": "score_pattern score consistent violations constraints constraint_summary candidates mismatch",
+  "guess chooser": "letter_weights opener best_guess entropy letter_score wentropy win_in_two fragment_scores bigram_table ngram_presence letter_choice best_presence word_choice safe_probe",
+  "word proposer (model)": "letter_model generate propose verify fallback ask_model",
+  "model-call helpers": "make_budget new_turn ok call ask extract_action first_line_item propose_checked parse_vote vote classify budget_ok PlanBudget valid_model_action model_loop ask_model_goal",
+  "loop skeleton": "run_episode new_part was_invalid read_int parse_rules update decide model_role last_resort format_action Done",
+  "observation / goal parser": "parse_actions norm_colour observation_block parse_obs make_target parse_clause split_and parse_goals parse_goal norm make_pattern name_matches loc_ok is_floor parse_view parse_task mentions match_action",
+  "map and exploration": "World Mapper room_of doors_of closed_containers find_parts has_parts explore scan_gain scan_turn front_of neighbours cells_named walk_to_face rot_right rot_left move_failed update_after carry_fits Game",
+  "planner / procedure": "Planner plan bulb_state material_label fetch drop_spot choose_action subgoal_done",
+  "question bank": "bank check_question follow_up next_bank_question field dict_value parse_case listed_names listed_options phase answer_text turn_no lower_first transcript_of case_text exact_name",
+  "evidence and verdict": "bystander_scores bystanders keyword_score confessions panicked fact_sheet vote_prompt vote_notes rank_suspects choose_suspect conflict_answer flat_denial flat_denial_override final_answer"
+ }
+}

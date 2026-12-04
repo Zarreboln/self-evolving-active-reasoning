@@ -7,19 +7,19 @@ corresponding script in `multibench/mb/official/`.
 
 ## Test results: the 14 tasks of the experiment
 
-The development tasks are where harnesses are evolved. The test tasks are where they are deployed: either
-from a benchmark never seen during evolution, or a new subtask of a seen benchmark (see
+The meta-training tasks are where θ is learned. The unseen tasks are where it is used at meta-test: either
+from a benchmark never seen during meta-training, or a new subtask of a seen benchmark (see
 [notes/exp_b_design.md](../notes/exp_b_design.md)).
 
 | Group | Task | Default agent | Test set | Episodes | Score | Episodes counted as failures |
 |---|---|---|---|---|---|---|
-| Development | Wordle basic5 | TextArena standard agent | our split | 60 | **0.43** | — |
-| Development | Wordle basic7 | TextArena standard agent | our split | 20 | **0.20** | 2: prompt over the context length |
-| Development | Hangman basic | TextArena standard agent | our split | 200 | **0.22** | 50: runaway output over the context length |
-| Development | BabyAI GoToLocal | BALROG `naive` | our split (fixed seeds) | 200 | **0.82** | — |
-| Development | BabyAI Open | BALROG `naive` | our split (fixed seeds) | 200 | **0.75** | — |
-| Development | ScienceWorld test-conductivity | ReAct baseline from SwiftSage | official test set | 225 | **0.33** | — |
-| Development | DC (detective cases) | AR-Bench `zero_shot` | official test set | 100 | **0.45** | — |
+| Meta-training | Wordle basic5 | TextArena standard agent | our split | 60 | **0.43** | — |
+| Meta-training | Wordle basic7 | TextArena standard agent | our split | 20 | **0.20** | 2: prompt over the context length |
+| Meta-training | Hangman basic | TextArena standard agent | our split | 200 | **0.22** | 50: runaway output over the context length |
+| Meta-training | BabyAI GoToLocal | BALROG `naive` | our split (fixed seeds) | 200 | **0.82** | — |
+| Meta-training | BabyAI Open | BALROG `naive` | our split (fixed seeds) | 200 | **0.75** | — |
+| Meta-training | ScienceWorld test-conductivity | ReAct baseline from SwiftSage | official test set | 225 | **0.33** | — |
+| Meta-training | DC (detective cases) | AR-Bench `zero_shot` | official test set | 100 | **0.45** | — |
 | Unseen benchmark | Mastermind basic | TextArena standard agent | our split | 142 | **0.57** | — |
 | Unseen benchmark | ALFWorld pick_and_place_simple | ReAct | official valid_unseen | 24 | **0.58** | — |
 | Unseen benchmark | 20Q basic-people | TextArena standard agent (Jev as gamemaster) | our split | 17 | **0.12** | 3: Jev service errors, **to be rerun** |
@@ -30,7 +30,7 @@ from a benchmark never seen during evolution, or a new subtask of a seen benchma
 | Seen benchmark, new subtask | Hangman hard | TextArena standard agent | our split | 200 | **0.17** | 43: runaway output over the context length |
 | Seen benchmark, new subtask | ScienceWorld grow-plant | ReAct baseline from SwiftSage | official test set | 33 | **0.21** | — |
 
-In the experiment, 20Q is one test task made of the three themes pooled (50 problems in all). Each test task
+In the experiment, 20 Questions is one unseen task made of the three themes pooled (50 problems in all). Each unseen task
 uses at most 50 problems (see the design note); the table above shows the full test sets.
 
 ### Other tasks measured (candidates, not used in the experiment)

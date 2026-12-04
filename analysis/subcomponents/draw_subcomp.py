@@ -1,3 +1,4 @@
+from slide_names import to_slide_names
 import json
 from pathlib import Path
 R=json.load(open("subcomp_lines.json"))
@@ -118,4 +119,4 @@ for k,(lab,st) in enumerate(LEG):
 t(60,yl+80,"* first group of episodes of each new task (4–9 episodes), our method, no edit.   ** share of actions preceded by a model call, read from the episode traces.",15,500,GR,"start")
 t(60,yl+104,"Dashed lines = sub-components compose listed as a source. No new task lists grid_nav_controller.",15,500,GR,"start")
 W=2240; H=yl+126
-open("subcomp_flow.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#FFFFFF"/>'+"".join(o)+'</svg>')
+open("subcomp_flow.svg","w").write(to_slide_names(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#FFFFFF"/>'+"".join(o)+'</svg>'))

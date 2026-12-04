@@ -1,4 +1,5 @@
 """Catalogue of theta sub-components: what each does, its main functions, its size, and which new tasks reused it."""
+from slide_names import to_slide_names
 import json
 from pathlib import Path
 exec(open("subcomp_reuse.py").read().split("res = {}")[0])          # SRC, SUB, OVR, NAME2SUB, units, words
@@ -88,5 +89,5 @@ for row in ROWS:
     maxw=max(maxw,x0); y+=CH+66+24
 t(LX,y+6,"WH Wordle hard 5 · HH Hangman hard · MM Mastermind · MS Minesweeper · 20Q 20 Questions · ALF ALFWorld pick & place · GP SciWorld grow plant.  Copied ≥ 50% of its code lines, partly 15–50%, listed = compose named it as a source, < 15% copied.",14.5,500,GR)
 W=max(maxw,LX+5*(CW+GAP))+10; H=y+30
-open("component_catalog.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#FFFFFF"/>'+"".join(o)+'</svg>')
+open("component_catalog.svg","w").write(to_slide_names(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#FFFFFF"/>'+"".join(o)+'</svg>'))
 print(size)
